@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tool Error Handling & Retries — Best Practices Guide</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-2: #111826;
+    --bg-3: #18202f;
+    --line: #223049;
+    --text: #d9e1ee;
+    --muted: #8b97ab;
+    --accent: #d97757;
+    --accent-2: #f0a37b;
+    --good: #41c08a;
+    --bad: #ef6f6c;
+    --warn: #e2b96b;
+    --info: #6fa9ff;
+    --code-bg: #0a0e16;
+    --code-tag: #c39bd3;
+    --code-key: #82aaff;
+    --code-str: #c3e88d;
+    --code-num: #f78c6c;
+    --code-cmt: #5e6c84;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  aside {
+    background: var(--bg-2);
+    border-right: 1px solid var(--line);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 22px 16px;
+  }
+  main { padding: 28px 40px 80px; max-width: 1100px; }
+
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 18px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-dot {
+    width: 12px; height: 12px; border-radius: 3px;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  }
+  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+  .brand h1 b { color: var(--text); font-weight: 700; }
+  nav ul { list-style: none; padding: 0; margin: 0; }
+  nav li a {
+    display: block; padding: 7px 10px; margin: 2px 0;
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    border-radius: 6px; border-left: 2px solid transparent;
+  }
+  nav li a:hover { background: var(--bg-3); color: var(--text); }
+  nav li a.active { color: var(--text); background: var(--bg-3); border-left-color: var(--accent); }
+  nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 16px 10px 4px; }
+
+  .hero {
+    background: linear-gradient(135deg, #182233 0%, #0f1623 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 30px;
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(217,119,87,0.25), transparent 70%);
+  }
+  .hero .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h2 { margin: 6px 0 8px; font-size: 28px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 760px; }
+  .hero .meta { margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .hero .meta b { color: var(--text); }
+
+  section { margin-bottom: 48px; scroll-margin-top: 18px; }
+  section > h3 {
+    font-size: 20px; margin: 0 0 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  section > h3 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; background: var(--bg-3); color: var(--accent);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-family: monospace;
+  }
+  section > p.lede { color: var(--muted); margin: 8px 0 18px; }
+
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 12px 0;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    main { padding: 20px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pane { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--bg-2); }
+  .pane.good { border-color: rgba(65,192,138,0.35); }
+  .pane.bad { border-color: rgba(239,111,108,0.35); }
+  .pane h5 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .pane.good h5 { color: var(--good); }
+  .pane.bad h5 { color: var(--bad); }
+  .pane .icon { width: 14px; height: 14px; display: inline-block; border-radius: 50%; }
+  .pane.good .icon { background: var(--good); }
+  .pane.bad .icon { background: var(--bad); }
+  @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-str); }
+  pre .n { color: var(--code-num); }
+  pre .c { color: var(--code-cmt); font-style: italic; }
+  pre .t { color: var(--code-tag); }
+
+  code.inline {
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--accent-2);
+  }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; font-size: 11px; border-radius: 999px;
+    background: var(--bg-3); border: 1px solid var(--line); color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .pill.good { color: var(--good); border-color: rgba(65,192,138,0.4); }
+  .pill.bad { color: var(--bad); border-color: rgba(239,111,108,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(226,185,107,0.4); }
+  .pill.info { color: var(--info); border-color: rgba(111,169,255,0.4); }
+
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-3); font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+  td .pill { font-size: 10px; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 0; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-bottom: none; padding: 8px 14px; cursor: pointer; border-radius: 6px 6px 0 0;
+    font-size: 13px;
+  }
+  .tab.active { background: var(--bg-2); color: var(--text); border-color: var(--line); }
+  .tab-panel { display: none; border: 1px solid var(--line); border-top: none;
+    padding: 14px 16px; border-radius: 0 6px 6px 6px; background: var(--bg-2); }
+  .tab-panel.active { display: block; }
+
+  .callout {
+    border-left: 3px solid var(--info);
+    background: rgba(111,169,255,0.06);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    margin: 12px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(226,185,107,0.06); }
+  .callout.bad { border-left-color: var(--bad); background: rgba(239,111,108,0.06); }
+  .callout.good { border-left-color: var(--good); background: rgba(65,192,138,0.06); }
+  .callout strong { color: var(--text); }
+
+  blockquote.quote {
+    margin: 8px 0; padding: 10px 14px;
+    border-left: 3px solid var(--accent);
+    background: rgba(217,119,87,0.05);
+    color: var(--text); font-style: italic;
+    border-radius: 0 8px 8px 0;
+  }
+  blockquote.quote cite {
+    display: block; margin-top: 6px;
+    font-style: normal; color: var(--muted); font-size: 12px;
+  }
+
+  /* Layered architecture diagram */
+  .layers { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+  .layer {
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 14px 16px; background: var(--bg-2);
+    display: grid; grid-template-columns: 160px 1fr 110px; gap: 16px; align-items: center;
+  }
+  .layer .lbl { font-family: monospace; color: var(--accent); font-size: 13px; font-weight: 700; }
+  .layer .desc { color: var(--muted); font-size: 13px; }
+  .layer .who { text-align: right; font-size: 11px; }
+  .layer.l1 { border-color: rgba(111,169,255,0.35); }
+  .layer.l2 { border-color: rgba(65,192,138,0.35); }
+  .layer.l3 { border-color: rgba(226,185,107,0.35); }
+  .layer.l4 { border-color: rgba(217,119,87,0.35); }
+  @media (max-width: 900px) { .layer { grid-template-columns: 1fr; } .layer .who { text-align: left; } }
+
+  /* Decision flow */
+  .flow {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 18px; align-items: stretch;
+  }
+  .flow .step {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; position: relative; font-size: 12.5px;
+  }
+  .flow .step .n {
+    position: absolute; top: -10px; left: -10px;
+    background: var(--accent); color: #0b0f17; font-weight: 700;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .flow .step h6 { margin: 4px 0 4px; font-size: 13px; }
+  .flow .step p { margin: 0; color: var(--muted); font-size: 12px; }
+  .flow .arrow { align-self: center; text-align: center; color: var(--accent); font-size: 20px; font-weight: 700; }
+  @media (max-width: 1100px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); margin: 4px 0; } }
+
+  /* Decision tree */
+  .tree {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 20px; font-family: monospace; font-size: 13px; line-height: 1.9;
+    overflow-x: auto;
+  }
+  .tree .q { color: var(--info); }
+  .tree .yes { color: var(--good); }
+  .tree .no { color: var(--bad); }
+  .tree .act { color: var(--accent-2); }
+  .tree .branch { padding-left: 24px; border-left: 1px dashed var(--line); margin-left: 8px; }
+
+  .qref { display: grid; grid-template-columns: 1fr 2fr; gap: 8px 16px; }
+  .qref dt { font-family: monospace; color: var(--accent-2); }
+  .qref dd { margin: 0; color: var(--muted); }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--info); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2a3a55; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>Claude • <b>Tool Errors &amp; Retries</b></h1>
+    </div>
+    <nav>
+      <div class="group">The Question</div>
+      <ul>
+        <li><a href="#question" class="active">1 · The Retry Question</a></li>
+        <li><a href="#answer">2 · Anthropic's Default Answer</a></li>
+      </ul>
+      <div class="group">Primary Sources</div>
+      <ul>
+        <li><a href="#is-error">3 · The is_error Contract</a></li>
+        <li><a href="#client-server">4 · Client vs Server Tools</a></li>
+        <li><a href="#mcp">5 · MCP Specification</a></li>
+        <li><a href="#essays">6 · Anthropic's Essays</a></li>
+      </ul>
+      <div class="group">Decision Framework</div>
+      <ul>
+        <li><a href="#layers">7 · The Retry Layers</a></li>
+        <li><a href="#matrix">8 · Error Class Matrix</a></li>
+        <li><a href="#idempotency">9 · The Idempotency Hinge</a></li>
+        <li><a href="#cost">10 · Cost vs Signal</a></li>
+      </ul>
+      <div class="group">Practice</div>
+      <ul>
+        <li><a href="#tree">11 · Decision Tree</a></li>
+        <li><a href="#patterns">12 · Code Patterns</a></li>
+        <li><a href="#antipatterns">13 · Anti-Patterns</a></li>
+        <li><a href="#cheatsheet">14 · Cheat Sheet</a></li>
+        <li><a href="#refs">References</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main>
+
+    <div class="hero">
+      <div class="eyebrow">Anthropic Official Docs · Distilled</div>
+      <h2>Tool Error Handling &amp; Retry Responsibility</h2>
+      <p>Who retries when a tool's downstream API hiccups — the tool implementation, or Claude? A research-backed analysis of Anthropic's official guidance, the MCP specification, and the design patterns that emerge from primary sources.</p>
+      <div class="meta">
+        <span>Focus: <b>Agentic systems with Tools / MCP servers</b></span>
+        <span>Sources: <b>Handle tool calls · MCP spec · Building Effective Agents · Writing Tools for Agents</b></span>
+      </div>
+    </div>
+
+    <!-- ============== 1. THE QUESTION ============== -->
+    <section id="question">
+      <h3><span class="num">1</span> The Retry Question</h3>
+      <p class="lede">A tool calls an external API. That API is briefly unavailable. Now what?</p>
+
+      <div class="card">
+        <h4>The scenario</h4>
+        <p>Your tool wraps a third-party API. The call returns <code class="inline">HTTP 503</code>. The failure is almost certainly transient — a retry in 2 seconds will probably succeed. Two paths exist:</p>
+      </div>
+
+      <div class="compare">
+        <div class="pane">
+          <h5 style="color:var(--info);">Path A · Tool retries internally</h5>
+          <p style="color:var(--muted); font-size:13px;">Tool catches the 503, backs off, retries 1–2 times, returns success — Claude never sees the failure.</p>
+          <ul style="color:var(--muted); font-size:13px; margin:8px 0 0 18px;">
+            <li>Zero token cost</li>
+            <li>Single round-trip from Claude's perspective</li>
+            <li>Model has no decision to make</li>
+          </ul>
+        </div>
+        <div class="pane">
+          <h5 style="color:var(--info);">Path B · Surface to Claude</h5>
+          <p style="color:var(--muted); font-size:13px;">Tool returns the 503 as <code class="inline">tool_result</code> with <code class="inline">is_error: true</code>. Claude decides what to do next.</p>
+          <ul style="color:var(--muted); font-size:13px; margin:8px 0 0 18px;">
+            <li>Full assistant turn = token cost</li>
+            <li>Model can fall back, wait, or escalate</li>
+            <li>Error string acts as a prompt</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>The question is layered, not binary.</strong> The right answer depends on error class, idempotency, cost, and whether the failure carries information the model needs. Anthropic's docs don't give a single rule — they establish a <em>default</em> and let you reason from there.
+      </div>
+    </section>
+
+    <!-- ============== 2. THE ANSWER ============== -->
+    <section id="answer">
+      <h3><span class="num">2</span> Anthropic's Default Answer</h3>
+      <p class="lede">Surface errors to Claude. Treat the error message as a prompt. Reserve internal retry for narrow, idempotent, reliably-transient failures.</p>
+
+      <div class="card">
+        <span class="pill good">★ THE DEFAULT</span>
+        <h4 style="margin-top:8px;">Return <code class="inline">is_error: true</code>; let Claude decide.</h4>
+        <p>This pattern is stated explicitly in the <em>Handle tool calls</em> doc, mirrored in MCP's <code class="inline">isError</code> channel, and reinforced by the "Building Effective Agents" and "Writing Tools for Agents" essays. Every primary source points the same way.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill info">WHY 1</span>
+          <h4 style="margin-top:8px;">Ground truth</h4>
+          <p style="color:var(--muted); font-size:13px;">Agents need real environment signal at every step to assess progress. Silent retries hide that signal.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">WHY 2</span>
+          <h4 style="margin-top:8px;">Recovery context</h4>
+          <p style="color:var(--muted); font-size:13px;">Errors carry information — rate-limit windows, validation feedback, auth state — that the model can act on.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">WHY 3</span>
+          <h4 style="margin-top:8px;">Built-in correction</h4>
+          <p style="color:var(--muted); font-size:13px;">The model already retries 2–3 times on invalid input. Surfacing the error taps that built-in behavior.</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Important nuance:</strong> "Default to surfacing" does <em>not</em> mean "never retry inside the tool." A short, bounded internal retry for an idempotent GET against a flaky API is good engineering. The default just establishes <em>where the burden of proof lies</em>: justify internal retry by class and idempotency, not the other way around.
+      </div>
+    </section>
+
+    <!-- ============== 3. IS_ERROR CONTRACT ============== -->
+    <section id="is-error">
+      <h3><span class="num">3</span> The <code class="inline">is_error</code> Contract</h3>
+      <p class="lede">The canonical wire format and the most direct primary-source guidance.</p>
+
+      <blockquote class="quote">
+        "If the tool itself throws an error during execution (for example, a network error when fetching weather data), you can return the error message in the <code class="inline">content</code> along with <code class="inline">\"is_error\": true</code>... Claude will then incorporate this error into its response to the user."
+        <cite>— Handle tool calls · platform.claude.com/docs</cite>
+      </blockquote>
+
+      <blockquote class="quote">
+        "If a tool request is invalid or missing parameters, <b>Claude will retry 2–3 times with corrections</b> before apologizing to the user."
+        <cite>— Handle tool calls</cite>
+      </blockquote>
+
+      <blockquote class="quote">
+        "Write instructive error messages. Instead of generic errors like <code class="inline">\"failed\"</code>, include what went wrong and what Claude should try next, e.g., <code class="inline">\"Rate limit exceeded. Retry after 60 seconds.\"</code> This gives Claude the context it needs to recover or adapt without guessing."
+        <cite>— Handle tool calls</cite>
+      </blockquote>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Execution error — transient downstream</h4>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"tool_result"</span>,
+  <span class="k">"tool_use_id"</span>: <span class="s">"toolu_01..."</span>,
+  <span class="k">"is_error"</span>: <span class="n">true</span>,
+  <span class="k">"content"</span>: <span class="s">"Weather API returned HTTP 503 (Service Unavailable). Retry after 30 seconds or fall back to forecast cache."</span>
+}</pre>
+          <p style="color:var(--muted); margin-top:8px;">The error string is a <em>prompt</em>. It tells Claude what failed, why, and what to try next. Treat it like instructions.</p>
+        </div>
+        <div class="card">
+          <h4>Rate limit with Retry-After</h4>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"tool_result"</span>,
+  <span class="k">"tool_use_id"</span>: <span class="s">"toolu_02..."</span>,
+  <span class="k">"is_error"</span>: <span class="n">true</span>,
+  <span class="k">"content"</span>: <span class="s">"Rate limit exceeded (60 req/min). Retry after 47 seconds. Alternative: use cached_lookup for stale-OK reads."</span>
+}</pre>
+          <p style="color:var(--muted); margin-top:8px;">Claude can choose: wait, fall back to <code class="inline">cached_lookup</code>, or tell the user.</p>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The error string is a prompt.</strong> Engineering it well moves the agent toward the right next step — fall back, retry with a delay, escalate to the user, or correct its inputs. Opaque codes (<code class="inline">"500"</code>, <code class="inline">"failed"</code>) tend to make Claude apologize and stop.
+      </div>
+    </section>
+
+    <!-- ============== 4. CLIENT vs SERVER ============== -->
+    <section id="client-server">
+      <h3><span class="num">4</span> Client Tools vs Server Tools — Different Rules</h3>
+      <p class="lede">Anthropic-hosted server tools handle errors themselves. Your tools don't.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill info">CLIENT TOOLS · YOUR CODE</span>
+          <h4 style="margin-top:8px;">You handle errors</h4>
+          <p>User-defined tools, Anthropic-schema tools (<code class="inline">bash</code>, <code class="inline">text_editor</code>, <code class="inline">computer</code>, <code class="inline">memory</code>), and MCP servers you run.</p>
+          <ul style="color:var(--muted); font-size:13px; margin-top:8px;">
+            <li>Return <code class="inline">is_error: true</code> for failures you can't (or shouldn't) silently retry</li>
+            <li>Write actionable error strings</li>
+            <li>Internal retry only when narrowly justified</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="pill warn">SERVER TOOLS · ANTHROPIC'S CODE</span>
+          <h4 style="margin-top:8px;">They self-heal</h4>
+          <p><code class="inline">web_search</code>, <code class="inline">code_execution</code>, <code class="inline">web_fetch</code>, <code class="inline">tool_search</code> — Anthropic runs them.</p>
+          <blockquote class="quote" style="margin-top:8px;">
+            "When server tools encounter errors... <b>Claude will transparently handle these errors</b> and attempt to provide an alternative response. Unlike client tools, you do not need to handle <code class="inline">is_error</code> results for server tools."
+            <cite>— Handle tool calls</cite>
+          </blockquote>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Implication for tool authors:</strong> The pattern Anthropic uses on its own server-tool side (silent retry + fallback) is the model for tools where <em>you</em> have authority and the failure carries no useful model signal. For everything else — failures the model needs to reason about — surface.
+      </div>
+    </section>
+
+    <!-- ============== 5. MCP SPEC ============== -->
+    <section id="mcp">
+      <h3><span class="num">5</span> The MCP Specification</h3>
+      <p class="lede">Two error channels, defined precisely. Transient downstream failures go in the model-visible one.</p>
+
+      <blockquote class="quote">
+        "Tools use two error reporting mechanisms:
+        <b>Protocol Errors</b> — Standard JSON-RPC errors for issues like: Unknown tools, Invalid arguments, Server errors.
+        <b>Tool Execution Errors</b> — Reported in tool results with <code class="inline">isError: true</code>: API failures, Invalid input data, Business logic errors."
+        <cite>— Model Context Protocol spec, 2025-06-18 server/tools</cite>
+      </blockquote>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>Protocol error — wire-level</h5>
+<pre>{
+  <span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>,
+  <span class="k">"id"</span>: <span class="n">42</span>,
+  <span class="k">"error"</span>: {
+    <span class="k">"code"</span>: <span class="n">-32602</span>,
+    <span class="k">"message"</span>: <span class="s">"Invalid params: unknown tool 'get_weathr'"</span>
+  }
+}</pre>
+          <p style="color:var(--muted); margin-top:8px; font-size:12.5px;">Reserved for: unknown tool, malformed JSON-RPC, server crash. <b>Not for downstream API failures.</b></p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>Tool execution error — model-visible</h5>
+<pre>{
+  <span class="k">"jsonrpc"</span>: <span class="s">"2.0"</span>,
+  <span class="k">"id"</span>: <span class="n">42</span>,
+  <span class="k">"result"</span>: {
+    <span class="k">"content"</span>: [{
+      <span class="k">"type"</span>: <span class="s">"text"</span>,
+      <span class="k">"text"</span>: <span class="s">"Failed to fetch weather data: API rate limit exceeded"</span>
+    }],
+    <span class="k">"isError"</span>: <span class="n">true</span>
+  }
+}</pre>
+          <p style="color:var(--muted); margin-top:8px; font-size:12.5px;">The canonical example from the spec. A transient downstream rate limit — modeled as data the LLM sees, not a protocol failure.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>What the spec doesn't say:</strong> MCP defines the channel, not the policy. There is no protocol-level retry mechanism. The spec does require servers to "Rate limit tool invocations" and clients to "Implement timeouts for tool calls" — i.e. bounding and back-pressure, but not retry orchestration.
+      </div>
+    </section>
+
+    <!-- ============== 6. ESSAYS ============== -->
+    <section id="essays">
+      <h3><span class="num">6</span> Anthropic's Essays — Philosophy Underneath</h3>
+      <p class="lede">Two engineering essays establish the why behind the wire format.</p>
+
+      <div class="card">
+        <h4>Building Effective Agents</h4>
+        <blockquote class="quote">
+          "It's crucial for the agents to gain <b>'ground truth'</b> from the environment at each step (such as tool call results or code execution) to assess its progress."
+          <cite>— Building Effective Agents · anthropic.com/research</cite>
+        </blockquote>
+        <blockquote class="quote">
+          "The autonomous nature of agents means higher costs, and the potential for compounding errors... it's also common to include <b>stopping conditions</b> (such as a maximum number of iterations) to maintain control."
+          <cite>— Building Effective Agents</cite>
+        </blockquote>
+        <p style="color:var(--muted); font-size:13px; margin-top:8px;"><b>Takeaway:</b> errors are ground truth and should reach the model. But the outer loop must be bounded so a stuck transient cannot become an infinite retry storm.</p>
+      </div>
+
+      <div class="card">
+        <h4>Writing Tools for Agents</h4>
+        <blockquote class="quote">
+          "If a tool call raises an error (for example, during input validation), you can <b>prompt-engineer your error responses</b> to clearly communicate specific and actionable improvements, rather than opaque error codes or tracebacks."
+          <cite>— Writing Tools for Agents · anthropic.com/engineering</cite>
+        </blockquote>
+        <blockquote class="quote">
+          "Tool truncation and error responses can <b>steer agents</b> towards more token-efficient tool-use behaviors (using filters or pagination) or give examples of correctly formatted tool inputs."
+          <cite>— Writing Tools for Agents</cite>
+        </blockquote>
+        <p style="color:var(--muted); font-size:13px; margin-top:8px;"><b>Takeaway:</b> the error string is part of the prompt surface. Engineer it like one.</p>
+      </div>
+
+      <div class="card">
+        <h4>SDK-level transients are the SDK's job</h4>
+        <blockquote class="quote">
+          "Each SDK provides idiomatic interfaces, type safety, and <b>built-in support for features like streaming, retries, and error handling</b>."
+          <cite>— Client SDKs · platform.claude.com/docs</cite>
+        </blockquote>
+        <p style="color:var(--muted); font-size:13px; margin-top:8px;"><b>Takeaway:</b> Anthropic's SDKs already retry 429 / 500 / 504 / 529 against the Messages API. That layer is handled — don't reinvent it.</p>
+      </div>
+    </section>
+
+    <!-- ============== 7. LAYERS ============== -->
+    <section id="layers">
+      <h3><span class="num">7</span> The Retry Layers — Where Each Belongs</h3>
+      <p class="lede">Four distinct layers, each owning a specific class of retry. Knowing this map prevents double-retry and gaps.</p>
+
+      <div class="layers">
+        <div class="layer l1">
+          <div class="lbl">Layer 1 · SDK</div>
+          <div class="desc"><b>Messages-API transients (429, 500, 504, 529).</b> The official SDK retries automatically with exponential backoff. Nothing for you to do.</div>
+          <div class="who"><span class="pill info">Anthropic</span></div>
+        </div>
+        <div class="layer l2">
+          <div class="lbl">Layer 2 · Tool internals</div>
+          <div class="desc"><b>Narrow, idempotent, reliably-transient failures inside one downstream call.</b> E.g. a single TCP reset on a GET. Bounded to 1–2 attempts, ≤2–3s total. Cheaper than a Claude round-trip.</div>
+          <div class="who"><span class="pill good">You</span></div>
+        </div>
+        <div class="layer l3">
+          <div class="lbl">Layer 3 · Model loop</div>
+          <div class="desc"><b>Failures the model needs to reason about.</b> Validation errors, rate-limit windows, auth issues, ambiguous failures of non-idempotent operations, anything where fall-back or user escalation might be right. Surface with <code class="inline">is_error: true</code>.</div>
+          <div class="who"><span class="pill warn">Claude</span></div>
+        </div>
+        <div class="layer l4">
+          <div class="lbl">Layer 4 · Outer loop</div>
+          <div class="desc"><b>The agent's max-iteration guard.</b> Independent of where retries happen. Caps total tool calls per task so a stuck transient can't run forever. Required even when lower layers are well-behaved.</div>
+          <div class="who"><span class="pill bad">You</span></div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Double-retry trap:</strong> if Layer 2 retries 3 times AND Layer 3 retries 3 times AND Layer 4's iteration cap is 10, a single bad downstream API can burn ~90 attempts and many full assistant turns before stopping. Be deliberate about which layer owns retry for each class — never two layers for the same class.
+      </div>
+    </section>
+
+    <!-- ============== 8. MATRIX ============== -->
+    <section id="matrix">
+      <h3><span class="num">8</span> Error Class Matrix</h3>
+      <p class="lede">For every failure class, exactly one layer should own the retry.</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Error class</th>
+            <th>Retry layer</th>
+            <th>Why</th>
+            <th>Example error string for Claude</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Messages API transient</b><br><span style="color:var(--muted); font-size:12px;">429 / 500 / 504 / 529 from Anthropic</span></td>
+            <td><span class="pill info">SDK</span></td>
+            <td>Below the model; no signal Claude can act on.</td>
+            <td><span style="color:var(--muted); font-size:12px;">— not surfaced —</span></td>
+          </tr>
+          <tr>
+            <td><b>Downstream transient, idempotent</b><br><span style="color:var(--muted); font-size:12px;">GET 503, brief TCP reset, DNS blip</span></td>
+            <td><span class="pill good">Tool (bounded)</span></td>
+            <td>Cheap, no decision for Claude. 1–2 attempts max.</td>
+            <td><span style="color:var(--muted); font-size:12px;">— often not surfaced if internal retry succeeds —</span></td>
+          </tr>
+          <tr>
+            <td><b>Rate limit with Retry-After</b><br><span style="color:var(--muted); font-size:12px;">429 with header, quota wall</span></td>
+            <td><span class="pill warn">Claude</span></td>
+            <td>Wait window may exceed bounded internal budget. Model may switch tools or tell user.</td>
+            <td><code class="inline">"Rate limit exceeded. Retry after 60s, or use cached_lookup for stale-OK reads."</code></td>
+          </tr>
+          <tr>
+            <td><b>Downstream transient, non-idempotent</b><br><span style="color:var(--muted); font-size:12px;">POST/create timed out after request reached server</span></td>
+            <td><span class="pill warn">Claude</span></td>
+            <td>Internal retry risks duplicate side effects. Model can verify state first.</td>
+            <td><code class="inline">"POST /orders timed out after sending. State unknown. Use get_order(idempotency_key=X) to verify before retrying."</code></td>
+          </tr>
+          <tr>
+            <td><b>Validation / bad arguments</b><br><span style="color:var(--muted); font-size:12px;">missing field, type mismatch, enum violation</span></td>
+            <td><span class="pill warn">Claude</span></td>
+            <td>Same input re-fails identically. Docs explicitly: Claude retries 2–3 times with corrections.</td>
+            <td><code class="inline">"Missing required parameter 'currency'. Expected one of: USD, EUR, GBP."</code></td>
+          </tr>
+          <tr>
+            <td><b>Authorization (401, 403)</b></td>
+            <td><span class="pill warn">Claude</span></td>
+            <td>Not transient. Retry burns quota. Model may ask user or pick another tool.</td>
+            <td><code class="inline">"403 Forbidden: token lacks 'orders:write' scope. Ask user to re-auth or use read_only_lookup."</code></td>
+          </tr>
+          <tr>
+            <td><b>Timeout / hung dependency</b></td>
+            <td><span class="pill good">Tool (1 wait)</span> → <span class="pill warn">Claude</span></td>
+            <td>One bounded wait, then surface so the model can choose retry/fallback/abort.</td>
+            <td><code class="inline">"Timed out after 10s waiting on inventory_service. Service may be degraded; consider cached_inventory."</code></td>
+          </tr>
+          <tr>
+            <td><b>Business-logic error</b><br><span style="color:var(--muted); font-size:12px;">"customer not eligible", "out of stock"</span></td>
+            <td><span class="pill warn">Claude</span></td>
+            <td>Not transient. Carries semantic meaning the model must reason about.</td>
+            <td><code class="inline">"Customer C-921 is not eligible for refund: order older than 90 days (policy REF-04)."</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============== 9. IDEMPOTENCY ============== -->
+    <section id="idempotency">
+      <h3><span class="num">9</span> The Idempotency Hinge</h3>
+      <p class="lede">The single biggest factor the docs do not name explicitly. Internal retry is only safe when the operation is idempotent.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="color: var(--good);">✓ Safe to retry internally</h4>
+          <ul style="color:var(--muted); font-size:13.5px;">
+            <li><code class="inline">GET /v1/orders/123</code> — pure read</li>
+            <li>Idempotent <code class="inline">PUT</code> with a known resource ID</li>
+            <li><code class="inline">DELETE</code> of a known ID (already-gone = success)</li>
+            <li>Any call with an idempotency key the server honors</li>
+            <li>Read-only lookups, searches, schema fetches</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="color: var(--bad);">✗ Do NOT retry internally on ambiguous failure</h4>
+          <ul style="color:var(--muted); font-size:13.5px;">
+            <li><code class="inline">POST /orders</code> — creates new resource</li>
+            <li>Payment capture, charge, refund</li>
+            <li>Send email / SMS / Slack message</li>
+            <li>Append-only log writes without dedup key</li>
+            <li>State transitions (approve, ship, publish)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout bad">
+        <strong>The "ambiguous failure" trap.</strong> A POST that times out <em>after</em> the server received the request will succeed on the server even though your client saw a failure. An internal retry creates a duplicate order, a duplicate charge, a duplicate email. Always surface ambiguous failures of non-idempotent operations to Claude — with enough context (request ID, idempotency key) that the model can verify state before retrying.
+      </div>
+
+      <div class="card">
+        <h4>Pattern: idempotency key as recovery handle</h4>
+<pre><span class="c"># Tool implementation pseudocode</span>
+<span class="k">def</span> create_order(item, qty):
+    key <span class="t">=</span> generate_uuid()       <span class="c"># idempotency key</span>
+    <span class="k">try</span>:
+        resp <span class="t">=</span> api.post(<span class="s">"/orders"</span>, body={...}, headers={<span class="s">"Idempotency-Key"</span>: key})
+        <span class="k">return</span> {<span class="s">"order_id"</span>: resp.id, <span class="s">"idempotency_key"</span>: key}
+    <span class="k">except</span> Timeout:
+        <span class="k">return</span> {
+          <span class="s">"is_error"</span>: <span class="n">True</span>,
+          <span class="s">"content"</span>: <span class="s">f"POST /orders timed out. State unknown. "</span>
+                     <span class="s">f"Use lookup_order(idempotency_key={key}) to check before retrying. "</span>
+                     <span class="s">f"Safe to re-call create_order with idempotency_key={key} — server will dedupe."</span>
+        }</pre>
+        <p style="color:var(--muted); margin-top:8px;">The error string hands Claude two safe options: verify, or call again with the same key (the server dedupes). Both are correct; the model picks based on context.</p>
+      </div>
+    </section>
+
+    <!-- ============== 10. COST ============== -->
+    <section id="cost">
+      <h3><span class="num">10</span> Cost vs Signal — The Token Trade</h3>
+      <p class="lede">Each model-driven retry costs a full assistant turn plus resent context. That's the dial.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Internal retry · token-free</h4>
+          <p>Bounded retry inside the tool burns ~0 model tokens. For a flaky-but-reliable third-party GET, this is the right trade — there's no decision for Claude to make, and you save the round-trip cost.</p>
+          <p style="color:var(--muted); font-size:12.5px; margin-top:6px;"><b>Budget guidance:</b> ≤2 attempts, ≤2–3 seconds total, exponential backoff, only on idempotent calls, only for known-transient signatures (5xx, connection reset, DNS).</p>
+        </div>
+        <div class="card">
+          <h4>Model retry · informative but costly</h4>
+          <p>A full Claude turn costs the system prompt + conversation history + tools + the error message + the model's reasoning. At scale, frequent error round-trips add up.</p>
+          <p style="color:var(--muted); font-size:12.5px; margin-top:6px;"><b>When worth it:</b> the error carries signal (rate-limit window, validation hint, auth state, partial result, alternative tool suggestion) that changes the model's next action.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Heuristic:</strong> if you can write a meaningful error string that would change the model's plan, surface it. If the only thing you can write is <code class="inline">"transient failure, try again"</code> — then either retry internally (it's free), or surface with a hint about <em>alternative</em> approaches.
+      </div>
+
+      <div class="callout warn">
+        <strong>Prompt-caching effect:</strong> on a long conversation with prompt caching, the marginal cost of one extra round-trip is dominated by the model's <em>new</em> output tokens, not the cached context. This makes surfacing cheaper than naive token math suggests. Tilt toward surfacing when uncertain.
+      </div>
+    </section>
+
+    <!-- ============== 11. DECISION TREE ============== -->
+    <section id="tree">
+      <h3><span class="num">11</span> The Decision Tree</h3>
+      <p class="lede">When a downstream call fails, walk this in order. Stop at the first match.</p>
+
+      <div class="tree">
+<span class="q">[Q1]</span> Is this an error from the Anthropic Messages API (429/500/504/529)?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">SDK handles it. Done.</span></div>
+<span class="q">[Q2]</span> Is the error a validation / schema / bad-argument problem?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Surface is_error:true with corrective message. Claude retries 2–3× with fixes.</span></div>
+<span class="q">[Q3]</span> Is it an auth/permission error (401/403)?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Surface. Not transient. Model asks user or switches tool.</span></div>
+<span class="q">[Q4]</span> Is the operation NON-idempotent (POST/create/send/charge)?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Surface with idempotency key + recovery instructions. Never silent-retry.</span></div>
+<span class="q">[Q5]</span> Is it a rate-limit with a Retry-After window &gt;3 seconds?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Surface with the exact wait + alternative tools.</span></div>
+<span class="q">[Q6]</span> Is it a business-logic error (not transient, carries semantic meaning)?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Surface. Model reasons about it.</span></div>
+<span class="q">[Q7]</span> Is it a narrow, reliably-transient signature (TCP reset, brief 503, DNS)
+       on an idempotent call, where a 1–2 attempt retry would likely succeed?
+<div class="branch"><span class="yes">└─ YES</span> → <span class="act">Bounded internal retry. If exhausted, surface.</span></div>
+<span class="q">[default]</span> → <span class="act">Surface with the most actionable string you can write.</span>
+      </div>
+
+      <div class="callout good">
+        <strong>Mental model:</strong> "Surface" is the default; the tree exists only to identify the narrow cases where internal retry is genuinely cheaper and lossless. When in doubt, surface.
+      </div>
+    </section>
+
+    <!-- ============== 12. CODE PATTERNS ============== -->
+    <section id="patterns">
+      <h3><span class="num">12</span> Code Patterns — Good vs Bad</h3>
+      <p class="lede">Concrete examples of the patterns the docs prescribe.</p>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="p-bad1">Anti-pattern 1</button>
+        <button class="tab" data-tab="p-bad2">Anti-pattern 2</button>
+        <button class="tab" data-tab="p-bad3">Anti-pattern 3</button>
+        <button class="tab" data-tab="p-good1">Pattern: bounded internal</button>
+        <button class="tab" data-tab="p-good2">Pattern: surface with hint</button>
+        <button class="tab" data-tab="p-good3">Pattern: non-idempotent</button>
+      </div>
+
+      <div class="tab-panel active" id="p-bad1">
+        <h4 style="margin:0 0 8px; color:var(--bad);">❌ Aggressive internal retry on non-idempotent op</h4>
+<pre><span class="k">def</span> charge_card(card_id, amount_usd):
+    <span class="k">for</span> attempt <span class="k">in</span> range(<span class="n">5</span>):                    <span class="c"># BAD: 5 retries</span>
+        <span class="k">try</span>:
+            <span class="k">return</span> payments.charge(card_id, amount_usd)
+        <span class="k">except</span> (Timeout, ConnectionError):
+            time.sleep(<span class="n">2</span> <span class="t">**</span> attempt)
+    <span class="k">raise</span> Exception(<span class="s">"failed"</span>)                     <span class="c"># BAD: opaque, raises</span></pre>
+        <p style="color:var(--muted); margin-top:8px;">A timeout after the request reached the payment processor = the card was probably charged. Retrying 5 times can charge the card 5 times. The opaque "failed" tells Claude nothing.</p>
+      </div>
+
+      <div class="tab-panel" id="p-bad2">
+        <h4 style="margin:0 0 8px; color:var(--bad);">❌ Throwing exceptions instead of returning is_error</h4>
+<pre><span class="k">def</span> get_weather(city):
+    resp <span class="t">=</span> requests.get(<span class="s">f"https://api.weather.com/{city}"</span>)
+    resp.raise_for_status()                          <span class="c"># BAD: raises on 404, 500, etc.</span>
+    <span class="k">return</span> resp.json()</pre>
+        <p style="color:var(--muted); margin-top:8px;">Raised exceptions blow up the agent loop. The model never sees the error. Catch and return as a <code class="inline">tool_result</code> with <code class="inline">is_error: true</code> instead.</p>
+      </div>
+
+      <div class="tab-panel" id="p-bad3">
+        <h4 style="margin:0 0 8px; color:var(--bad);">❌ Opaque error string</h4>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"tool_result"</span>,
+  <span class="k">"tool_use_id"</span>: <span class="s">"toolu_01..."</span>,
+  <span class="k">"is_error"</span>: <span class="n">true</span>,
+  <span class="k">"content"</span>: <span class="s">"Error 500"</span>                          <span class="c">// BAD: nothing actionable</span>
+}</pre>
+        <p style="color:var(--muted); margin-top:8px;">Claude tends to apologize and stop. Compare with the patterns below.</p>
+      </div>
+
+      <div class="tab-panel" id="p-good1">
+        <h4 style="margin:0 0 8px; color:var(--good);">✓ Bounded internal retry on idempotent GET</h4>
+<pre><span class="k">def</span> get_weather(city):
+    last_err <span class="t">=</span> <span class="n">None</span>
+    <span class="k">for</span> attempt <span class="k">in</span> range(<span class="n">2</span>):                    <span class="c"># 2 attempts max</span>
+        <span class="k">try</span>:
+            r <span class="t">=</span> requests.get(<span class="s">f".../weather/{city}"</span>, timeout<span class="t">=</span><span class="n">3</span>)
+            <span class="k">if</span> r.status_code <span class="t">==</span> <span class="n">200</span>:
+                <span class="k">return</span> r.json()
+            <span class="k">if</span> r.status_code <span class="t">&gt;=</span> <span class="n">500</span>:           <span class="c"># transient</span>
+                last_err <span class="t">=</span> <span class="s">f"HTTP {r.status_code}"</span>
+                time.sleep(<span class="n">0.5</span> <span class="t">*</span> (attempt <span class="t">+</span> <span class="n">1</span>))
+                <span class="k">continue</span>
+            <span class="k">break</span>                                <span class="c"># non-5xx: don't retry</span>
+        <span class="k">except</span> (Timeout, ConnectionError) <span class="k">as</span> e:
+            last_err <span class="t">=</span> str(e); time.sleep(<span class="n">0.5</span>)
+
+    <span class="k">return</span> {
+      <span class="s">"is_error"</span>: <span class="n">True</span>,
+      <span class="s">"content"</span>: <span class="s">f"Weather API failed after 2 retries ({last_err}). "</span>
+                 <span class="s">"Service may be degraded. Consider using cached_forecast "</span>
+                 <span class="s">"or asking the user to retry in a minute."</span>
+    }</pre>
+        <p style="color:var(--muted); margin-top:8px;">Cheap when transient. Surfaces with actionable alternatives when it isn't.</p>
+      </div>
+
+      <div class="tab-panel" id="p-good2">
+        <h4 style="margin:0 0 8px; color:var(--good);">✓ Surface rate limit with exact wait + fallback</h4>
+<pre><span class="k">def</span> search_products(query):
+    r <span class="t">=</span> requests.get(<span class="s">"/search"</span>, params={<span class="s">"q"</span>: query})
+    <span class="k">if</span> r.status_code <span class="t">==</span> <span class="n">429</span>:
+        retry_after <span class="t">=</span> r.headers.get(<span class="s">"Retry-After"</span>, <span class="s">"60"</span>)
+        <span class="k">return</span> {
+          <span class="s">"is_error"</span>: <span class="n">True</span>,
+          <span class="s">"content"</span>: <span class="s">f"Rate limit exceeded on product search. "</span>
+                     <span class="s">f"Retry after {retry_after}s. Alternatives: "</span>
+                     <span class="s">"(1) browse_categories for catalog navigation, "</span>
+                     <span class="s">"(2) wait and retry, or (3) tell the user."</span>
+        }
+    <span class="k">return</span> {<span class="s">"results"</span>: r.json()[<span class="s">"items"</span>][:<span class="n">10</span>]}</pre>
+        <p style="color:var(--muted); margin-top:8px;">Claude gets three concrete choices. It picks based on what the user actually asked for.</p>
+      </div>
+
+      <div class="tab-panel" id="p-good3">
+        <h4 style="margin:0 0 8px; color:var(--good);">✓ Non-idempotent op with recovery handle</h4>
+<pre><span class="k">def</span> send_email(to, subject, body):
+    msg_id <span class="t">=</span> generate_uuid()
+    <span class="k">try</span>:
+        resp <span class="t">=</span> mailer.send(
+            to<span class="t">=</span>to, subject<span class="t">=</span>subject, body<span class="t">=</span>body,
+            client_msg_id<span class="t">=</span>msg_id            <span class="c"># dedup on server</span>
+        )
+        <span class="k">return</span> {<span class="s">"sent"</span>: <span class="n">True</span>, <span class="s">"message_id"</span>: resp.id, <span class="s">"client_msg_id"</span>: msg_id}
+    <span class="k">except</span> Timeout:
+        <span class="k">return</span> {
+          <span class="s">"is_error"</span>: <span class="n">True</span>,
+          <span class="s">"content"</span>: <span class="s">f"Email send timed out. Delivery state UNKNOWN. "</span>
+                     <span class="s">f"Use check_message_status(client_msg_id={msg_id!r}) to verify. "</span>
+                     <span class="s">f"Safe to call send_email again with the same client_msg_id={msg_id!r} - "</span>
+                     <span class="s">"the server will dedupe."</span>
+        }</pre>
+        <p style="color:var(--muted); margin-top:8px;">The model gets a verify-or-retry choice, both safe. This is the pattern for any non-idempotent operation.</p>
+      </div>
+    </section>
+
+    <!-- ============== 13. ANTI-PATTERNS ============== -->
+    <section id="antipatterns">
+      <h3><span class="num">13</span> Anti-Patterns to Avoid</h3>
+      <p class="lede">Compiled from official docs, the MCP spec, and the two Anthropic essays.</p>
+
+      <table>
+        <thead><tr><th>Anti-pattern</th><th>What goes wrong</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Throwing exceptions out of tool code</td>
+            <td>Model never sees error; agent loop crashes.</td>
+            <td>Catch and return <code class="inline">tool_result</code> with <code class="inline">is_error: true</code>.</td>
+          </tr>
+          <tr>
+            <td>Opaque error strings (<code class="inline">"failed"</code>, <code class="inline">"500"</code>)</td>
+            <td>Claude apologizes and stops; no recovery cue.</td>
+            <td>Write actionable: what failed, why, what to try next.</td>
+          </tr>
+          <tr>
+            <td>Aggressive retry on non-idempotent ops</td>
+            <td>Duplicate charges, emails, orders, side effects.</td>
+            <td>Surface with idempotency key + recovery instructions.</td>
+          </tr>
+          <tr>
+            <td>Double-retry across layers</td>
+            <td>Tool retries 3×, Claude retries 3× — quota blown.</td>
+            <td>Exactly one layer owns retry per error class.</td>
+          </tr>
+          <tr>
+            <td>Using MCP protocol errors for downstream API failures</td>
+            <td>Wrong channel; client may not surface to model.</td>
+            <td>Return <code class="inline">isError: true</code> in <code class="inline">result</code> — that's the model-visible channel.</td>
+          </tr>
+          <tr>
+            <td>No max-iteration cap on the outer agent loop</td>
+            <td>A stuck transient + a confident model = infinite loop.</td>
+            <td>Bound the loop independently of any lower layer.</td>
+          </tr>
+          <tr>
+            <td>Silent retry on auth errors (401/403)</td>
+            <td>Not transient. Wastes quota. Token never refreshes.</td>
+            <td>Surface immediately. Let the model ask user or switch tool.</td>
+          </tr>
+          <tr>
+            <td>Retrying on validation errors</td>
+            <td>Same input re-fails identically. Wasted cycles.</td>
+            <td>Surface. Claude already retries 2–3× with corrected input.</td>
+          </tr>
+          <tr>
+            <td>Stripping context from errors ("just show the message")</td>
+            <td>Model loses correlation IDs, request IDs, the very things needed for recovery.</td>
+            <td>Include IDs, idempotency keys, exact status, hints.</td>
+          </tr>
+          <tr>
+            <td>Treating <code class="inline">is_error: true</code> as "tool broken"</td>
+            <td>Engineers panic and add retries everywhere.</td>
+            <td>It's a normal agentic signal — not a system failure.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============== 14. CHEAT SHEET ============== -->
+    <section id="cheatsheet">
+      <h3><span class="num">14</span> Quick Reference Cheat Sheet</h3>
+      <p class="lede">Print-friendly summary for tool authoring &amp; review.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Retry ownership</h4>
+          <dl class="qref">
+            <dt>Messages API</dt><dd>SDK retries (429/500/504/529)</dd>
+            <dt>Idempotent GET 5xx</dt><dd>Tool: bounded 1–2 attempts</dd>
+            <dt>Rate limit Retry-After</dt><dd>Claude (surface with exact wait)</dd>
+            <dt>Non-idempotent timeout</dt><dd>Claude (with idempotency key)</dd>
+            <dt>Validation / schema</dt><dd>Claude (2–3 built-in retries)</dd>
+            <dt>Auth 401/403</dt><dd>Claude (never retry)</dd>
+            <dt>Business logic</dt><dd>Claude (semantic, not transient)</dd>
+            <dt>Outer loop cap</dt><dd>You (max iterations, always)</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h4>Error string checklist</h4>
+          <dl class="qref">
+            <dt>What failed</dt><dd>Specific operation, not "error"</dd>
+            <dt>Why</dt><dd>Status code, reason, signature</dd>
+            <dt>Wait window</dt><dd>Exact Retry-After if known</dd>
+            <dt>Alternatives</dt><dd>Name fallback tools by name</dd>
+            <dt>Recovery handles</dt><dd>Idempotency keys, request IDs</dd>
+            <dt>Verify steps</dt><dd>For non-idempotent: "call X to check first"</dd>
+            <dt>User escalation</dt><dd>When the model should ask the human</dd>
+            <dt>Tone</dt><dd>Instructional, not "ERROR:". It's a prompt.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The "prompt for the model" sanity check:</strong> read your error string out loud as if you were instructing a junior engineer mid-task. If it tells them what happened and gives them at least one concrete next move, Claude can use it. If it just says "failed," rewrite.
+      </div>
+
+      <div class="callout warn">
+        <strong>The "stuck loop" sanity check:</strong> imagine your tool's downstream is hard-down for an hour. Does your agent eventually stop, or does it burn tokens forever? If you can't answer in one sentence, your outer-loop cap is missing.
+      </div>
+    </section>
+
+    <!-- ============== REFERENCES ============== -->
+    <section id="refs">
+      <h3><span class="num">★</span> References (Official)</h3>
+      <ul style="color: var(--muted); font-size: 13.5px;">
+        <li><b>Handle tool calls</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls" target="_blank" rel="noopener">platform.claude.com/docs/.../handle-tool-calls</a> &nbsp;<span class="pill good">PRIMARY</span> — the is_error contract, "retry 2–3 times", instructive error guidance</li>
+        <li><b>Tool use overview</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">.../tool-use/overview</a></li>
+        <li><b>How tool use works</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works" target="_blank" rel="noopener">.../tool-use/how-tool-use-works</a></li>
+        <li><b>API errors</b> — <a href="https://platform.claude.com/docs/en/api/errors" target="_blank" rel="noopener">.../api/errors</a> — transient HTTP class definitions</li>
+        <li><b>Client SDKs</b> — <a href="https://platform.claude.com/docs/en/api/client-sdks" target="_blank" rel="noopener">.../api/client-sdks</a> — built-in SDK retry</li>
+        <li><b>MCP spec — server/tools (2025-06-18)</b> — <a href="https://modelcontextprotocol.io/specification/2025-06-18/server/tools" target="_blank" rel="noopener">modelcontextprotocol.io/.../server/tools</a> — protocol vs execution error channels</li>
+        <li><b>Building Effective Agents</b> — <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener">anthropic.com/research/building-effective-agents</a> — ground truth, bounded loops</li>
+        <li><b>Writing Tools for Agents</b> — <a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank" rel="noopener">anthropic.com/engineering/writing-tools-for-agents</a> — error string as prompt</li>
+        <li><b>claude-cookbooks · tool_use</b> — <a href="https://github.com/anthropics/claude-cookbooks/tree/main/tool_use" target="_blank" rel="noopener">github.com/anthropics/claude-cookbooks/tree/main/tool_use</a> — directory confirmed; individual notebook code not directly cited here</li>
+      </ul>
+    </section>
+
+    <footer>
+      Built for personal study. All quoted text comes from the linked official Anthropic and MCP documentation. Companion to <code class="inline">tool-use-best-practices.html</code>.
+      Today's date: <span class="mono">2026-05-26</span>.
+    </footer>
+  </main>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabs = btn.parentElement.querySelectorAll('.tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      const container = btn.parentElement.parentElement;
+      container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      container.querySelector('#' + id).classList.add('active');
+    });
+  });
+
+  const links = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function setActive() {
+    const y = window.scrollY + 80;
+    let curr = sections[0];
+    for (const s of sections) {
+      if (s.offsetTop <= y) curr = s;
+    }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + curr.id));
+  }
+  window.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+
+  links.forEach(a => a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }));
+</script>
+</body>
+</html>

@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Claude Tool Use — Best Practices Guide</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-2: #111826;
+    --bg-3: #18202f;
+    --line: #223049;
+    --text: #d9e1ee;
+    --muted: #8b97ab;
+    --accent: #d97757;      /* Anthropic-ish orange */
+    --accent-2: #f0a37b;
+    --good: #41c08a;
+    --bad: #ef6f6c;
+    --warn: #e2b96b;
+    --info: #6fa9ff;
+    --code-bg: #0a0e16;
+    --code-tag: #c39bd3;
+    --code-key: #82aaff;
+    --code-str: #c3e88d;
+    --code-num: #f78c6c;
+    --code-cmt: #5e6c84;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+  aside {
+    background: var(--bg-2);
+    border-right: 1px solid var(--line);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 22px 16px;
+  }
+  main { padding: 28px 40px 80px; max-width: 1100px; }
+
+  /* Sidebar */
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding-bottom: 18px; margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-dot {
+    width: 12px; height: 12px; border-radius: 3px;
+    background: var(--accent); box-shadow: 0 0 12px var(--accent);
+  }
+  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+  .brand h1 b { color: var(--text); font-weight: 700; }
+  nav ul { list-style: none; padding: 0; margin: 0; }
+  nav li a {
+    display: block; padding: 7px 10px; margin: 2px 0;
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    border-radius: 6px; border-left: 2px solid transparent;
+  }
+  nav li a:hover { background: var(--bg-3); color: var(--text); }
+  nav li a.active { color: var(--text); background: var(--bg-3); border-left-color: var(--accent); }
+  nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 16px 10px 4px; }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, #182233 0%, #0f1623 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 28px 30px;
+    margin-bottom: 30px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(217,119,87,0.25), transparent 70%);
+  }
+  .hero .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h2 { margin: 6px 0 8px; font-size: 28px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 720px; }
+  .hero .meta { margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .hero .meta b { color: var(--text); }
+
+  /* Sections */
+  section { margin-bottom: 48px; scroll-margin-top: 18px; }
+  section > h3 {
+    font-size: 20px; margin: 0 0 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  section > h3 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; background: var(--bg-3); color: var(--accent);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-family: monospace;
+  }
+  section > p.lede { color: var(--muted); margin: 8px 0 18px; }
+
+  /* Cards / panels */
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin: 12px 0;
+  }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+  .card p { margin: 4px 0; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    main { padding: 20px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  /* Compare panes (good/bad) */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pane { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--bg-2); }
+  .pane.good { border-color: rgba(65,192,138,0.35); }
+  .pane.bad { border-color: rgba(239,111,108,0.35); }
+  .pane h5 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .pane.good h5 { color: var(--good); }
+  .pane.bad h5 { color: var(--bad); }
+  .pane .icon { width: 14px; height: 14px; display: inline-block; border-radius: 50%; }
+  .pane.good .icon { background: var(--good); }
+  .pane.bad .icon { background: var(--bad); }
+  @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+
+  /* Code blocks */
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 8px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  pre .k { color: var(--code-key); }   /* key */
+  pre .s { color: var(--code-str); }   /* string */
+  pre .n { color: var(--code-num); }   /* number/bool */
+  pre .c { color: var(--code-cmt); font-style: italic; }
+  pre .t { color: var(--code-tag); }   /* punctuation/tag */
+
+  /* Inline code */
+  code.inline {
+    background: var(--bg-3);
+    border: 1px solid var(--line);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--accent-2);
+  }
+
+  /* Pill/badge */
+  .pill {
+    display: inline-block; padding: 2px 9px; font-size: 11px; border-radius: 999px;
+    background: var(--bg-3); border: 1px solid var(--line); color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .pill.good { color: var(--good); border-color: rgba(65,192,138,0.4); }
+  .pill.bad { color: var(--bad); border-color: rgba(239,111,108,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(226,185,107,0.4); }
+  .pill.info { color: var(--info); border-color: rgba(111,169,255,0.4); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-3); font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 0; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-bottom: none; padding: 8px 14px; cursor: pointer; border-radius: 6px 6px 0 0;
+    font-size: 13px;
+  }
+  .tab.active { background: var(--bg-2); color: var(--text); border-color: var(--line); }
+  .tab-panel { display: none; border: 1px solid var(--line); border-top: none;
+    padding: 14px 16px; border-radius: 0 6px 6px 6px; background: var(--bg-2); }
+  .tab-panel.active { display: block; }
+
+  /* Agentic loop flow */
+  .flow {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 18px; align-items: stretch;
+  }
+  .flow .step {
+    background: var(--bg-3); border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 12px; position: relative; font-size: 12.5px;
+  }
+  .flow .step .n {
+    position: absolute; top: -10px; left: -10px;
+    background: var(--accent); color: #0b0f17; font-weight: 700;
+    width: 22px; height: 22px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px;
+  }
+  .flow .step h6 { margin: 4px 0 4px; font-size: 13px; }
+  .flow .step p { margin: 0; color: var(--muted); font-size: 12px; }
+  .flow .arrow {
+    align-self: center; text-align: center; color: var(--accent); font-size: 20px; font-weight: 700;
+  }
+  .flow-row2 {
+    margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);
+    color: var(--muted); font-size: 12.5px;
+  }
+  .flow-row2 b { color: var(--accent); }
+  @media (max-width: 1100px) {
+    .flow { grid-template-columns: 1fr; }
+    .flow .arrow { transform: rotate(90deg); margin: 4px 0; }
+  }
+
+  /* Callout */
+  .callout {
+    border-left: 3px solid var(--info);
+    background: rgba(111,169,255,0.06);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    color: var(--text);
+    margin: 12px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(226,185,107,0.06); }
+  .callout.bad { border-left-color: var(--bad); background: rgba(239,111,108,0.06); }
+  .callout.good { border-left-color: var(--good); background: rgba(65,192,138,0.06); }
+  .callout strong { color: var(--text); }
+
+  /* Tool choice viz */
+  .choice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .choice {
+    border: 1px solid var(--line); border-radius: 8px; padding: 14px;
+    background: var(--bg-2); position: relative;
+  }
+  .choice .name {
+    font-family: monospace; color: var(--accent); font-size: 14px; font-weight: 700;
+    display: inline-block; padding: 2px 8px; background: var(--bg-3);
+    border-radius: 5px; margin-bottom: 8px; border: 1px solid var(--line);
+  }
+  .choice p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .choice .behavior { margin-top: 8px; font-size: 12px; }
+  .choice .behavior b { color: var(--text); }
+  @media (max-width: 900px) { .choice-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* Quick ref */
+  .qref { display: grid; grid-template-columns: 1fr 2fr; gap: 8px 16px; }
+  .qref dt { font-family: monospace; color: var(--accent-2); }
+  .qref dd { margin: 0; color: var(--muted); }
+
+  /* Footer */
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--info); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2a3a55; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>Claude • <b>Tool Use Guide</b></h1>
+    </div>
+    <nav>
+      <div class="group">Foundations</div>
+      <ul>
+        <li><a href="#contract" class="active">1 · The Tool-Use Contract</a></li>
+        <li><a href="#loop">2 · The Agentic Loop</a></li>
+        <li><a href="#anatomy">3 · Anatomy of a Tool</a></li>
+      </ul>
+      <div class="group">Design</div>
+      <ul>
+        <li><a href="#best">4 · Five Best Practices</a></li>
+        <li><a href="#grain">5 · Grain: Split vs Merge</a></li>
+        <li><a href="#descriptions">6 · Writing Descriptions</a></li>
+        <li><a href="#parameters">7 · Parameters &amp; Schema</a></li>
+      </ul>
+      <div class="group">Behavior</div>
+      <ul>
+        <li><a href="#choice">8 · Controlling Tool Choice</a></li>
+        <li><a href="#parallel">9 · Parallel &amp; Ordering</a></li>
+        <li><a href="#errors">10 · Error Handling</a></li>
+      </ul>
+      <div class="group">Wrap Up</div>
+      <ul>
+        <li><a href="#antipatterns">11 · Anti-Patterns</a></li>
+        <li><a href="#cheatsheet">12 · Cheat Sheet</a></li>
+        <li><a href="#refs">References</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main>
+
+    <div class="hero">
+      <div class="eyebrow">Anthropic Official Docs · Distilled</div>
+      <h2>Tool Use Best Practices for Claude</h2>
+      <p>Designing tools the model can actually use well — definition grain, parameters, ordering, parallelism, and the agentic loop, with quoted guidance from <code class="inline">platform.claude.com/docs</code>.</p>
+      <div class="meta">
+        <span>Model focus: <b>Claude Opus 4.7 · Sonnet 4.6 · Haiku 4.5</b></span>
+        <span>Sources: <b>Define tools · Handle calls · Parallel · How it works · Writing Tools for Agents</b></span>
+      </div>
+    </div>
+
+    <!-- ============== 1. THE TOOL-USE CONTRACT ============== -->
+    <section id="contract">
+      <h3><span class="num">1</span> The Tool-Use Contract</h3>
+      <p class="lede">Tool use is a <em>contract</em> between deterministic systems and a non-deterministic agent. You declare what's available; Claude decides when and how to call it.</p>
+
+      <div class="card">
+        <p><b>The mental model:</b> <i>"Tool use is a contract between your application and the model. You specify what operations are available and what shape their inputs and outputs take; Claude decides when and how to call them. The model never executes anything on its own. It emits a structured request, your code (or Anthropic's servers) runs the operation, and the result flows back into the conversation."</i></p>
+        <p style="color:var(--muted); margin-top:6px;">— <span class="mono">How tool use works</span></p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill info">CLIENT-EXECUTED</span>
+          <h4 style="margin-top:8px;">User-defined tools</h4>
+          <p>You write the schema, you execute the code, you return the <code class="inline">tool_result</code>. The main event of tool use.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">CLIENT-EXECUTED</span>
+          <h4 style="margin-top:8px;">Anthropic-schema tools</h4>
+          <p><code class="inline">bash</code>, <code class="inline">text_editor</code>, <code class="inline">computer</code>, <code class="inline">memory</code>. Schemas are trained-in, so Claude calls them more reliably.</p>
+        </div>
+        <div class="card">
+          <span class="pill warn">SERVER-EXECUTED</span>
+          <h4 style="margin-top:8px;">Server tools</h4>
+          <p><code class="inline">web_search</code>, <code class="inline">code_execution</code>, <code class="inline">web_fetch</code>, <code class="inline">tool_search</code>. Anthropic runs them. You read the result.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Telltale you should use a tool:</strong> if you find yourself writing a regex to extract a decision from model output, that decision should have been a tool call. Structured intent belongs in the schema.
+      </div>
+    </section>
+
+    <!-- ============== 2. THE AGENTIC LOOP ============== -->
+    <section id="loop">
+      <h3><span class="num">2</span> The Agentic Loop</h3>
+      <p class="lede">Every client-tool call is a round trip. Drive a loop keyed on <code class="inline">stop_reason</code>.</p>
+
+      <div class="flow">
+        <div class="step">
+          <span class="n">1</span>
+          <h6>Send request</h6>
+          <p>Include <code class="inline">tools</code> + user message.</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="step">
+          <span class="n">2</span>
+          <h6>Claude responds</h6>
+          <p><code class="inline">stop_reason: "tool_use"</code> + one or more <code class="inline">tool_use</code> blocks.</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="step">
+          <span class="n">3</span>
+          <h6>You execute</h6>
+          <p>Run each tool. Format outputs as <code class="inline">tool_result</code> blocks.</p>
+        </div>
+        <div class="flow-row2" style="grid-column: 1 / -1;">
+          <b>Loop:</b> Send a new request with the original messages + assistant response + a user message containing the <code class="inline">tool_result</code> blocks. Repeat while <code class="inline">stop_reason == "tool_use"</code>. Loop exits on <code class="inline">"end_turn"</code>, <code class="inline">"max_tokens"</code>, <code class="inline">"stop_sequence"</code>, or <code class="inline">"refusal"</code>.
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px;">
+        <strong>Formatting rule that breaks things:</strong> Tool result blocks must immediately follow their corresponding tool use blocks. In the user message, <code class="inline">tool_result</code> blocks must come <b>first</b> in the content array — any text comes <b>after</b>. Otherwise you get HTTP 400.
+      </div>
+
+      <div class="compare" style="margin-top:14px;">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WRONG — text before tool_result</h5>
+<pre>{
+  <span class="k">"role"</span>: <span class="s">"user"</span>,
+  <span class="k">"content"</span>: [
+    { <span class="k">"type"</span>:<span class="s">"text"</span>, <span class="k">"text"</span>:<span class="s">"Here are the results:"</span> },
+    { <span class="k">"type"</span>:<span class="s">"tool_result"</span>, <span class="k">"tool_use_id"</span>:<span class="s">"toolu_01"</span> }
+  ]
+}</pre>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>RIGHT — tool_result first</h5>
+<pre>{
+  <span class="k">"role"</span>: <span class="s">"user"</span>,
+  <span class="k">"content"</span>: [
+    { <span class="k">"type"</span>:<span class="s">"tool_result"</span>, <span class="k">"tool_use_id"</span>:<span class="s">"toolu_01"</span> },
+    { <span class="k">"type"</span>:<span class="s">"text"</span>, <span class="k">"text"</span>:<span class="s">"What next?"</span> }
+  ]
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== 3. ANATOMY ============== -->
+    <section id="anatomy">
+      <h3><span class="num">3</span> Anatomy of a Tool Definition</h3>
+      <p class="lede">A tool definition is small but every field carries weight.</p>
+
+      <table>
+        <thead><tr><th>Field</th><th>Required</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inline">name</code></td><td>yes</td><td>Identifier. Must match regex <code class="inline">^[a-zA-Z0-9_-]{1,64}$</code>. Use meaningful namespacing (e.g. <code class="inline">github_list_prs</code>).</td></tr>
+          <tr><td><code class="inline">description</code></td><td>yes</td><td>Plaintext: what it does, when to use it (and when not), parameter semantics, caveats. <b>The single biggest performance lever.</b></td></tr>
+          <tr><td><code class="inline">input_schema</code></td><td>yes</td><td>JSON Schema object. Defines parameters, types, enums, required list, descriptions per param.</td></tr>
+          <tr><td><code class="inline">input_examples</code></td><td>optional</td><td>Array of schema-valid example inputs. Critical for complex / nested / format-sensitive params.</td></tr>
+          <tr><td><code class="inline">strict</code></td><td>optional</td><td>Set <code class="inline">true</code> to guarantee Claude's tool calls match your schema exactly.</td></tr>
+          <tr><td><code class="inline">cache_control</code></td><td>optional</td><td>Cache the tool definition to save prompt tokens.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="tabs" style="margin-top:14px;">
+        <button class="tab active" data-tab="t-min">Minimal</button>
+        <button class="tab" data-tab="t-good">Recommended</button>
+        <button class="tab" data-tab="t-ex">With input_examples</button>
+      </div>
+      <div class="tab-panel active" id="t-min">
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"get_weather"</span>,
+  <span class="k">"description"</span>: <span class="s">"Get the current weather in a given location"</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>: <span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"location"</span>: { <span class="k">"type"</span>:<span class="s">"string"</span> }
+    },
+    <span class="k">"required"</span>: [<span class="s">"location"</span>]
+  }
+}</pre>
+      </div>
+      <div class="tab-panel" id="t-good">
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"get_stock_price"</span>,
+  <span class="k">"description"</span>: <span class="s">"Retrieves the current stock price for a given ticker symbol. The ticker symbol must be a valid symbol for a publicly traded company on a major US stock exchange like NYSE or NASDAQ. Returns the latest trade price in USD. Use when the user asks about the current or most recent price of a specific stock. It will NOT provide any other information about the stock or company."</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>: <span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"ticker"</span>: {
+        <span class="k">"type"</span>: <span class="s">"string"</span>,
+        <span class="k">"description"</span>: <span class="s">"The stock ticker symbol, e.g. AAPL for Apple Inc."</span>
+      }
+    },
+    <span class="k">"required"</span>: [<span class="s">"ticker"</span>]
+  }
+}</pre>
+      </div>
+      <div class="tab-panel" id="t-ex">
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"get_weather"</span>,
+  <span class="k">"description"</span>: <span class="s">"Get the current weather in a given location..."</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>: <span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"location"</span>: { <span class="k">"type"</span>:<span class="s">"string"</span>, <span class="k">"description"</span>:<span class="s">"City and state"</span> },
+      <span class="k">"unit"</span>: { <span class="k">"type"</span>:<span class="s">"string"</span>, <span class="k">"enum"</span>:[<span class="s">"celsius"</span>,<span class="s">"fahrenheit"</span>] }
+    },
+    <span class="k">"required"</span>: [<span class="s">"location"</span>]
+  },
+  <span class="k">"input_examples"</span>: [
+    { <span class="k">"location"</span>:<span class="s">"San Francisco, CA"</span>, <span class="k">"unit"</span>:<span class="s">"fahrenheit"</span> },
+    { <span class="k">"location"</span>:<span class="s">"Tokyo, Japan"</span>, <span class="k">"unit"</span>:<span class="s">"celsius"</span> },
+    { <span class="k">"location"</span>:<span class="s">"New York, NY"</span> }  <span class="c">// unit is optional</span>
+  ]
+}</pre>
+      </div>
+    </section>
+
+    <!-- ============== 4. FIVE BEST PRACTICES ============== -->
+    <section id="best">
+      <h3><span class="num">4</span> The Five Best Practices for Tool Definitions</h3>
+      <p class="lede">Straight from the official <i>Define tools</i> page — these are the rules that move the needle.</p>
+
+      <div class="card">
+        <span class="pill good">★ HIGHEST IMPACT</span>
+        <h4 style="margin-top:8px;">1. Provide extremely detailed descriptions</h4>
+        <p>This is <em>by far</em> the most important factor in tool performance. Aim for <b>at least 3–4 sentences</b> per tool description — more for complex tools. Explain:</p>
+        <ul style="color:var(--muted);">
+          <li>What the tool does</li>
+          <li>When it should be used (and <b>when it shouldn't</b>)</li>
+          <li>What each parameter means and how it affects behavior</li>
+          <li>Any caveats or limitations (especially what the tool does <b>not</b> return)</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>2. Use <code class="inline">input_examples</code> for complex inputs</h4>
+        <p>Descriptions first, but for nested objects or format-sensitive parameters, schema-validated examples are gold. Cost is ~20–50 tokens per simple example, ~100–200 for complex.</p>
+      </div>
+
+      <div class="card">
+        <h4>3. Consolidate related operations into fewer tools</h4>
+        <p><i>"Rather than creating a separate tool for every action (<code class="inline">create_pr</code>, <code class="inline">review_pr</code>, <code class="inline">merge_pr</code>), group them into a single tool with an <code class="inline">action</code> parameter. Fewer, more capable tools reduce selection ambiguity."</i></p>
+      </div>
+
+      <div class="card">
+        <h4>4. Use meaningful namespacing in tool names</h4>
+        <p>When tools span multiple services, prefix with the service: <code class="inline">github_list_prs</code>, <code class="inline">slack_send_message</code>, <code class="inline">asana_search</code>, <code class="inline">jira_search</code>. Essential when using <em>tool search</em>.</p>
+      </div>
+
+      <div class="card">
+        <h4>5. Design responses to return only high-signal information</h4>
+        <p>Return semantic, stable identifiers (slugs, UUIDs with context) — not opaque internal refs. Include only the fields Claude needs to reason about its next step. <b>Bloated responses waste context and bury the signal.</b> Claude Code caps tool responses at 25,000 tokens by default; use pagination, filters, and truncation.</p>
+      </div>
+    </section>
+
+    <!-- ============== 5. GRAIN: SPLIT vs MERGE ============== -->
+    <section id="grain">
+      <h3><span class="num">5</span> Grain: When to Split and When to Merge Tools</h3>
+      <p class="lede">The biggest design call you'll make. Default to <strong>fewer, more capable tools</strong>.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>OVER-SPLIT — one tool per verb</h5>
+<pre>tools = [
+  <span class="t">{</span><span class="k">name</span>:<span class="s">"list_users"</span><span class="t">}</span>,
+  <span class="t">{</span><span class="k">name</span>:<span class="s">"list_events"</span><span class="t">}</span>,
+  <span class="t">{</span><span class="k">name</span>:<span class="s">"create_event"</span><span class="t">}</span>,
+  <span class="t">{</span><span class="k">name</span>:<span class="s">"update_event"</span><span class="t">}</span>,
+  <span class="t">{</span><span class="k">name</span>:<span class="s">"delete_event"</span><span class="t">}</span>,
+]
+<span class="c">// Claude has to pick from 5; each looks similar.</span>
+<span class="c">// Selection ambiguity rises with tool count.</span></pre>
+          <p style="margin-top:8px; font-size:12.5px;"><b>Problem:</b> brute-force wrapping of API endpoints. Confuses tool selection.</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>CONSOLIDATED — one tool, action param</h5>
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"schedule_event"</span>,
+  <span class="k">"description"</span>: <span class="s">"Manage calendar events..."</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>:<span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"action"</span>: { <span class="k">"enum"</span>:[<span class="s">"list"</span>,<span class="s">"create"</span>,<span class="s">"update"</span>,<span class="s">"delete"</span>] },
+      <span class="k">"event"</span>: { <span class="k">"type"</span>:<span class="s">"object"</span>, ... }
+    },
+    <span class="k">"required"</span>: [<span class="s">"action"</span>]
+  }
+}</pre>
+          <p style="margin-top:8px; font-size:12.5px;"><b>Why it works:</b> fewer choices → less ambiguity → better selection.</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h4 style="color: var(--good);">✓ Merge when…</h4>
+          <ul style="color:var(--muted);">
+            <li>Tools operate on the same resource and share most of their input shape</li>
+            <li>The verbs are part of a CRUD set (list / get / create / update / delete)</li>
+            <li>Claude often calls them in immediate sequence</li>
+            <li>Their descriptions overlap heavily</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="color: var(--info);">✂ Split when…</h4>
+          <ul style="color:var(--muted);">
+            <li>Side effects differ dramatically (read vs destructive)</li>
+            <li>Required parameters diverge — merging forces useless params</li>
+            <li>You want different permissioning per operation</li>
+            <li>One tool is a multi-step workflow that warrants its own description</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Rule of thumb:</strong> A new hire reading just your <code class="inline">description</code> field should be able to use the tool correctly. If the description sprawls because you packed in too many actions, split. If you're writing the same description three times, merge.
+      </div>
+    </section>
+
+    <!-- ============== 6. DESCRIPTIONS ============== -->
+    <section id="descriptions">
+      <h3><span class="num">6</span> Writing Descriptions — Good vs Bad</h3>
+      <p class="lede">Both examples below are <em>directly from the docs</em>. The contrast is the whole lesson.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>POOR DESCRIPTION</h5>
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"get_stock_price"</span>,
+  <span class="k">"description"</span>: <span class="s">"Gets the stock price for a ticker."</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>:<span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"ticker"</span>: { <span class="k">"type"</span>:<span class="s">"string"</span> }
+    },
+    <span class="k">"required"</span>: [<span class="s">"ticker"</span>]
+  }
+}</pre>
+          <p style="margin-top:8px; font-size:12.5px;">Too brief. Many open questions: which exchanges? what currency? what about closed markets? what does <code class="inline">ticker</code> look like?</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>GOOD DESCRIPTION</h5>
+<pre>{
+  <span class="k">"name"</span>: <span class="s">"get_stock_price"</span>,
+  <span class="k">"description"</span>: <span class="s">"Retrieves the current stock price for a given ticker symbol. The ticker symbol must be a valid symbol for a publicly traded company on a major US stock exchange like NYSE or NASDAQ. Returns the latest trade price in USD. Use when the user asks about the current or most recent price of a specific stock. It will NOT provide any other information about the stock or company."</span>,
+  <span class="k">"input_schema"</span>: {
+    <span class="k">"type"</span>:<span class="s">"object"</span>,
+    <span class="k">"properties"</span>: {
+      <span class="k">"ticker"</span>: {
+        <span class="k">"type"</span>:<span class="s">"string"</span>,
+        <span class="k">"description"</span>:<span class="s">"The stock ticker symbol, e.g. AAPL for Apple Inc."</span>
+      }
+    },
+    <span class="k">"required"</span>: [<span class="s">"ticker"</span>]
+  }
+}</pre>
+          <p style="margin-top:8px; font-size:12.5px;">Says <em>what it does, when to use it, what it returns, what it doesn't return,</em> and a concrete example value.</p>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The onboarding test:</strong> Write tool descriptions as if you were onboarding a new hire. Make implicit context explicit. Use unambiguous parameter names (<code class="inline">user_id</code> not <code class="inline">user</code>). State what the tool does <em>not</em> do.
+      </div>
+    </section>
+
+    <!-- ============== 7. PARAMETERS ============== -->
+    <section id="parameters">
+      <h3><span class="num">7</span> Parameters &amp; Schema Design</h3>
+      <p class="lede">Tight schemas catch errors at the API boundary instead of inside Claude's reasoning.</p>
+
+      <table>
+        <thead><tr><th>Technique</th><th>Why</th><th>Quick example</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Per-parameter <code class="inline">description</code></b></td>
+            <td>Tells Claude the semantic meaning and a sample value.</td>
+            <td><code class="inline">"The city and state, e.g. San Francisco, CA"</code></td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">enum</code> for closed sets</b></td>
+            <td>Eliminates string-formatting drift like <code class="inline">"F"</code> vs <code class="inline">"fahrenheit"</code>.</td>
+            <td><code class="inline">"enum": ["celsius","fahrenheit"]</code></td>
+          </tr>
+          <tr>
+            <td><b>Mark required fields</b></td>
+            <td>Without <code class="inline">required</code>, Claude (esp. Sonnet/Haiku) may infer missing params silently.</td>
+            <td><code class="inline">"required": ["location"]</code></td>
+          </tr>
+          <tr>
+            <td><b>Unambiguous names</b></td>
+            <td><code class="inline">user_id</code> not <code class="inline">user</code>; <code class="inline">repo_slug</code> not <code class="inline">repo</code>.</td>
+            <td>Eliminates type confusion (string vs object).</td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">strict: true</code></b></td>
+            <td>Guarantees inputs match the schema exactly. Removes a whole class of retries.</td>
+            <td>Combine with <code class="inline">tool_choice: any</code> for guaranteed valid calls.</td>
+          </tr>
+          <tr>
+            <td><b><code class="inline">input_examples</code></b></td>
+            <td>Concrete schema-valid examples; especially for nested objects.</td>
+            <td>3 examples covering required, optional, and edge shapes.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <strong>Missing-parameter behavior:</strong> If a required parameter isn't in the prompt, <b>Claude Opus</b> tends to ask a clarifying question. <b>Sonnet and Haiku</b> may guess a plausible value (e.g., a default location). Mark fields <code class="inline">required</code> and use Opus for ambiguous flows.
+      </div>
+    </section>
+
+    <!-- ============== 8. TOOL CHOICE ============== -->
+    <section id="choice">
+      <h3><span class="num">8</span> Controlling Tool Choice</h3>
+      <p class="lede">The <code class="inline">tool_choice</code> parameter constrains <em>whether</em> and <em>which</em> tool runs.</p>
+
+      <div class="choice-grid">
+        <div class="choice">
+          <span class="name">auto</span>
+          <span class="pill info">DEFAULT</span>
+          <p>Claude decides whether to call any of the provided tools or answer directly.</p>
+          <p class="behavior"><b>When:</b> General-purpose agents, mixed text + tool flows.</p>
+        </div>
+        <div class="choice">
+          <span class="name">any</span>
+          <p>Claude <b>must</b> call one of the provided tools (its choice).</p>
+          <p class="behavior"><b>When:</b> The user asked for an action; tool selection is open. <br>Combine with <code class="inline">strict: true</code> to also guarantee valid inputs.</p>
+        </div>
+        <div class="choice">
+          <span class="name">tool</span>
+          <p>Forces a specific named tool: <code class="inline">{type:"tool", name:"get_weather"}</code>.</p>
+          <p class="behavior"><b>When:</b> Structured extraction; you want a guaranteed shape.</p>
+        </div>
+        <div class="choice">
+          <span class="name">none</span>
+          <span class="pill info">DEFAULT WHEN NO TOOLS</span>
+          <p>Prevents any tool from being used.</p>
+          <p class="behavior"><b>When:</b> You want pure prose output even though tools are loaded.</p>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px;">
+        <strong>Side effect of <code class="inline">any</code>/<code class="inline">tool</code>:</strong> the API prefills the assistant message to force a tool call. <b>Claude will not emit any natural-language preamble.</b> If you want both an explanation and a forced tool, keep <code class="inline">tool_choice: auto</code> and instruct it in the user message instead.
+      </div>
+      <div class="callout bad">
+        <strong>Extended thinking + forced tools = error.</strong> With extended thinking, only <code class="inline">auto</code> and <code class="inline">none</code> are supported. <code class="inline">any</code>/<code class="inline">tool</code> will return an error.
+      </div>
+    </section>
+
+    <!-- ============== 9. PARALLEL & ORDERING ============== -->
+    <section id="parallel">
+      <h3><span class="num">9</span> Parallel Tool Use &amp; Ordering Semantics</h3>
+      <p class="lede">The single most-misunderstood part of the API. Reading this carefully will save you debugging hours.</p>
+
+      <div class="card">
+        <h4>Calls in one turn are <em>unordered</em></h4>
+        <p><i>"Tool calls in a single assistant turn are unordered. You can run them concurrently (<code class="inline">Promise.all</code>, <code class="inline">asyncio.gather</code>), sequentially, or in any order. Claude doesn't assume one call in the batch has completed before another. Claude issues dependent calls across separate turns."</i></p>
+        <p style="color:var(--muted);">— <span class="mono">Parallel tool use</span></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4 style="color: var(--good);">✓ Guaranteed</h4>
+          <ul style="color:var(--muted);">
+            <li>If Claude needs B to depend on A's result, it will issue B in the <b>next</b> turn after seeing A's <code class="inline">tool_result</code>.</li>
+            <li>You can dispatch all calls in a single batch in parallel.</li>
+            <li><code class="inline">tool_result</code> blocks can be returned in any order — they're matched by <code class="inline">tool_use_id</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4 style="color: var(--bad);">✗ Not guaranteed</h4>
+          <ul style="color:var(--muted);">
+            <li>That calls in one batch are independent — occasionally Claude batches dependents.</li>
+            <li>That returning results in the order received preserves "order" — there is no order.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h4 style="margin-top:18px;">Disabling parallelism</h4>
+      <table>
+        <thead><tr><th>Combination</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td><code class="inline">disable_parallel_tool_use: true</code> + <code class="inline">tool_choice: auto</code></td><td>Claude uses <b>at most one</b> tool per turn.</td></tr>
+          <tr><td><code class="inline">disable_parallel_tool_use: true</code> + <code class="inline">tool_choice: any</code> or <code class="inline">tool</code></td><td>Claude uses <b>exactly one</b> tool per turn.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout bad" style="margin-top:14px;">
+        <strong>The #1 mistake that kills future parallel calls:</strong> sending each tool result in a separate user message. Bundle all results from one assistant turn into a single user message.
+      </div>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WRONG — split into multiple user messages</h5>
+<pre>[
+  {<span class="k">"role"</span>:<span class="s">"assistant"</span>, <span class="k">"content"</span>:[tool_use_1, tool_use_2]},
+  {<span class="k">"role"</span>:<span class="s">"user"</span>, <span class="k">"content"</span>:[tool_result_1]},
+  {<span class="k">"role"</span>:<span class="s">"user"</span>, <span class="k">"content"</span>:[tool_result_2]}  <span class="c">// ❌</span>
+]
+<span class="c">// "Teaches" Claude not to call in parallel next time</span></pre>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>RIGHT — single user message, all results</h5>
+<pre>[
+  {<span class="k">"role"</span>:<span class="s">"assistant"</span>, <span class="k">"content"</span>:[tool_use_1, tool_use_2]},
+  {<span class="k">"role"</span>:<span class="s">"user"</span>, <span class="k">"content"</span>:[
+    tool_result_1, tool_result_2                <span class="c">// ✅ both in one message</span>
+  ]}
+]</pre>
+        </div>
+      </div>
+
+      <h4 style="margin-top:18px;">System prompt to maximize parallel tool calls</h4>
+<pre><span class="t">&lt;use_parallel_tool_calls&gt;</span>
+For maximum efficiency, whenever you perform multiple independent operations, invoke
+all relevant tools simultaneously rather than sequentially. Prioritize calling tools
+in parallel whenever possible. For example, when reading 3 files, run 3 tool calls
+in parallel. When running multiple read-only commands like <span class="s">`ls`</span> or <span class="s">`list_dir`</span>,
+always run them in parallel. Err on the side of maximizing parallel tool calls.
+<span class="t">&lt;/use_parallel_tool_calls&gt;</span></pre>
+    </section>
+
+    <!-- ============== 10. ERROR HANDLING ============== -->
+    <section id="errors">
+      <h3><span class="num">10</span> Error Handling</h3>
+      <p class="lede">Return errors as data — <code class="inline">is_error: true</code> is the agent's recovery signal.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Execution error</h4>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"tool_result"</span>,
+  <span class="k">"tool_use_id"</span>: <span class="s">"toolu_01..."</span>,
+  <span class="k">"is_error"</span>: <span class="n">true</span>,
+  <span class="k">"content"</span>: <span class="s">"ConnectionError: weather API unavailable (HTTP 500)"</span>
+}</pre>
+          <p style="color:var(--muted); margin-top:8px;">Claude incorporates the error and may retry, fall back, or apologize gracefully.</p>
+        </div>
+        <div class="card">
+          <h4>Invalid tool input</h4>
+<pre>{
+  <span class="k">"type"</span>: <span class="s">"tool_result"</span>,
+  <span class="k">"tool_use_id"</span>: <span class="s">"toolu_01..."</span>,
+  <span class="k">"is_error"</span>: <span class="n">true</span>,
+  <span class="k">"content"</span>: <span class="s">"Error: Missing required 'location' parameter"</span>
+}</pre>
+          <p style="color:var(--muted); margin-top:8px;">Claude retries 2–3 times with corrections before apologizing. To eliminate, use <code class="inline">strict: true</code>.</p>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>Make error messages instructive.</strong> Instead of <code class="inline">"failed"</code>, write <code class="inline">"Rate limit exceeded. Retry after 60 seconds."</code> Claude treats your error string as context for what to do next.
+      </div>
+
+      <div class="callout">
+        <strong>Server tools self-heal.</strong> You don't handle <code class="inline">is_error</code> for <code class="inline">web_search</code>, <code class="inline">code_execution</code>, etc. — Anthropic's loop handles failures and presents alternatives to the model directly.
+      </div>
+    </section>
+
+    <!-- ============== 11. ANTI-PATTERNS ============== -->
+    <section id="antipatterns">
+      <h3><span class="num">11</span> Anti-Patterns to Avoid</h3>
+      <p class="lede">Compiled from <em>Define tools</em> and <em>Writing Effective Tools for AI Agents</em>.</p>
+
+      <table>
+        <thead><tr><th>Anti-pattern</th><th>What goes wrong</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Thin one-liner descriptions</td>
+            <td>Claude can't tell when to use the tool; selection errors compound.</td>
+            <td>3–4+ sentences. Cover when NOT to use it.</td>
+          </tr>
+          <tr>
+            <td>One tool per API endpoint</td>
+            <td>Tool surface explodes; selection ambiguity dominates.</td>
+            <td>Consolidate into action-parameterized tools.</td>
+          </tr>
+          <tr>
+            <td>Returning entire datasets</td>
+            <td>"Brute-force search." Wastes context; buries the signal.</td>
+            <td>Pagination, filtering, semantic IDs, truncation.</td>
+          </tr>
+          <tr>
+            <td>Opaque error codes</td>
+            <td>Claude has no recovery cue; tends to apologize and stop.</td>
+            <td>Actionable messages: <em>what failed, what to try next.</em></td>
+          </tr>
+          <tr>
+            <td>Returning UUIDs only</td>
+            <td>Claude has nothing semantic to reason with on next turn.</td>
+            <td>Include <code class="inline">name</code>, <code class="inline">file_type</code>, stable slugs alongside IDs.</td>
+          </tr>
+          <tr>
+            <td>Splitting tool results across user messages</td>
+            <td>"Teaches" Claude to avoid parallel tool use.</td>
+            <td>One user message; all <code class="inline">tool_result</code>s; results <em>before</em> any text.</td>
+          </tr>
+          <tr>
+            <td>Tool name collisions across services</td>
+            <td>Selection becomes a coin-flip as your library grows.</td>
+            <td>Namespace: <code class="inline">github_*</code>, <code class="inline">slack_*</code>.</td>
+          </tr>
+          <tr>
+            <td>Parsing regex out of model output</td>
+            <td>You're recreating tool use without the schema guarantees.</td>
+            <td>Promote the structure to a tool with a JSON schema.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============== 12. CHEAT SHEET ============== -->
+    <section id="cheatsheet">
+      <h3><span class="num">12</span> Quick Reference Cheat Sheet</h3>
+      <p class="lede">Print-friendly checklist for tool authoring &amp; review.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Per-tool checklist</h4>
+          <dl class="qref">
+            <dt>name</dt><dd>kebab/snake; namespaced; ≤64 chars</dd>
+            <dt>description</dt><dd>≥3–4 sentences; what / when / when-not / caveats</dd>
+            <dt>param names</dt><dd>unambiguous (<code class="inline">user_id</code> not <code class="inline">user</code>)</dd>
+            <dt>param descs</dt><dd>semantic meaning + sample value</dd>
+            <dt>enums</dt><dd>used for any closed set of strings</dd>
+            <dt>required</dt><dd>listed explicitly</dd>
+            <dt>strict</dt><dd>true when schema conformance is critical</dd>
+            <dt>input_examples</dt><dd>added for nested / format-sensitive shapes</dd>
+            <dt>response shape</dt><dd>semantic IDs, paginated, ≤25k tokens</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h4>Loop / messaging checklist</h4>
+          <dl class="qref">
+            <dt>loop key</dt><dd><code class="inline">while stop_reason == "tool_use"</code></dd>
+            <dt>result order</dt><dd><code class="inline">tool_result</code> blocks FIRST in user msg</dd>
+            <dt>parallel</dt><dd>all results in <b>one</b> user message</dd>
+            <dt>matching</dt><dd>match by <code class="inline">tool_use_id</code>, not position</dd>
+            <dt>errors</dt><dd><code class="inline">is_error: true</code> + actionable string</dd>
+            <dt>dependency</dt><dd>let Claude reissue across turns; don't pre-detect</dd>
+            <dt>tool_choice</dt><dd><code class="inline">auto</code> default; <code class="inline">any</code>/<code class="inline">tool</code> + <code class="inline">strict</code> for guarantees</dd>
+            <dt>thinking</dt><dd>only <code class="inline">auto</code>/<code class="inline">none</code> compatible</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The "new hire" sanity check:</strong> hand your tool definition to a colleague who has never seen the codebase. If they can use it correctly from the <code class="inline">description</code> + <code class="inline">input_schema</code> alone, Claude can too.
+      </div>
+    </section>
+
+    <!-- ============== REFERENCES ============== -->
+    <section id="refs">
+      <h3><span class="num">★</span> References (Official)</h3>
+      <ul style="color: var(--muted); font-size: 13.5px;">
+        <li><b>Tool use overview</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">platform.claude.com/docs/.../tool-use/overview</a></li>
+        <li><b>How tool use works</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/how-tool-use-works" target="_blank" rel="noopener">.../tool-use/how-tool-use-works</a></li>
+        <li><b>Define tools</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools" target="_blank" rel="noopener">.../tool-use/define-tools</a></li>
+        <li><b>Handle tool calls</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls" target="_blank" rel="noopener">.../tool-use/handle-tool-calls</a></li>
+        <li><b>Parallel tool use</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/parallel-tool-use" target="_blank" rel="noopener">.../tool-use/parallel-tool-use</a></li>
+        <li><b>Strict tool use</b> — <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/strict-tool-use" target="_blank" rel="noopener">.../tool-use/strict-tool-use</a></li>
+        <li><b>Writing Effective Tools for AI Agents</b> — <a href="https://www.anthropic.com/engineering/writing-tools-for-agents" target="_blank" rel="noopener">anthropic.com/engineering/writing-tools-for-agents</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      Built for personal study. All quoted text comes from the linked official Anthropic documentation pages.
+      Today's date: <span class="mono">2026-05-25</span>.
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabs = btn.parentElement.querySelectorAll('.tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      const container = btn.parentElement.parentElement;
+      container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      container.querySelector('#' + id).classList.add('active');
+    });
+  });
+
+  // Active link on scroll
+  const links = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function setActive() {
+    const y = window.scrollY + 80;
+    let curr = sections[0];
+    for (const s of sections) {
+      if (s.offsetTop <= y) curr = s;
+    }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + curr.id));
+  }
+  window.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+
+  // Smooth scroll
+  links.forEach(a => a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }));
+</script>
+</body>
+</html>

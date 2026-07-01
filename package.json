@@ -1,0 +1,32 @@
+{
+  "name": "claudesdk",
+  "version": "1.0.0",
+  "description": "Claude Agent SDK tool-use examples and Claude Certified Architect study guides",
+  "type": "module",
+  "scripts": {
+    "example:01": "tsx --env-file=.env examples/01-basic-tool.ts",
+    "example:02": "tsx --env-file=.env examples/02-tool-response.ts",
+    "example:03": "tsx --env-file=.env examples/03-multi-tool.ts",
+    "example:04": "tsx --env-file=.env examples/04-streaming-tools.ts",
+    "example:05": "tsx --env-file=.env examples/05-multi-agent-research.ts",
+    "example:06": "tsx --env-file=.env examples/06-structured-extraction.ts"
+  },
+  "keywords": [
+    "claude",
+    "anthropic",
+    "agent-sdk",
+    "tool-use"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.2.121",
+    "@anthropic-ai/sdk": "^0.88.0",
+    "tsx": "^4.21.0",
+    "typescript": "^6.0.2",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0"
+  }
+}

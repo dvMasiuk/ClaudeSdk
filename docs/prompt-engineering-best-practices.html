@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Claude Prompt Engineering — Best Practices Guide</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-2: #111826;
+    --bg-3: #18202f;
+    --line: #223049;
+    --text: #d9e1ee;
+    --muted: #8b97ab;
+    --accent: #d97757;
+    --accent-2: #f0a37b;
+    --good: #41c08a;
+    --bad: #ef6f6c;
+    --warn: #e2b96b;
+    --info: #6fa9ff;
+    --code-bg: #0a0e16;
+    --code-tag: #c39bd3;
+    --code-key: #82aaff;
+    --code-str: #c3e88d;
+    --code-num: #f78c6c;
+    --code-cmt: #5e6c84;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px; line-height: 1.55; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+  .app { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  aside {
+    background: var(--bg-2); border-right: 1px solid var(--line);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 22px 16px;
+  }
+  main { padding: 28px 40px 80px; max-width: 1120px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding-bottom: 18px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .brand-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+  .brand h1 b { color: var(--text); font-weight: 700; }
+  nav ul { list-style: none; padding: 0; margin: 0; }
+  nav li a {
+    display: block; padding: 7px 10px; margin: 2px 0;
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    border-radius: 6px; border-left: 2px solid transparent;
+  }
+  nav li a:hover { background: var(--bg-3); color: var(--text); }
+  nav li a.active { color: var(--text); background: var(--bg-3); border-left-color: var(--accent); }
+  nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 16px 10px 4px; }
+
+  .hero {
+    background: linear-gradient(135deg, #182233 0%, #0f1623 100%);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 30px; margin-bottom: 30px; position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(217,119,87,0.25), transparent 70%);
+  }
+  .hero .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h2 { margin: 6px 0 8px; font-size: 28px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 760px; }
+  .hero .meta { margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .hero .meta b { color: var(--text); }
+
+  section { margin-bottom: 48px; scroll-margin-top: 18px; }
+  section > h3 {
+    font-size: 20px; margin: 0 0 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  section > h3 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; background: var(--bg-3); color: var(--accent);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-size: 13px; font-family: monospace;
+  }
+  section > p.lede { color: var(--muted); margin: 8px 0 18px; }
+
+  .card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 12px 0; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    main { padding: 20px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pane { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--bg-2); }
+  .pane.good { border-color: rgba(65,192,138,0.35); }
+  .pane.bad { border-color: rgba(239,111,108,0.35); }
+  .pane h5 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .pane.good h5 { color: var(--good); }
+  .pane.bad h5 { color: var(--bad); }
+  .pane .icon { width: 14px; height: 14px; display: inline-block; border-radius: 50%; }
+  .pane.good .icon { background: var(--good); }
+  .pane.bad .icon { background: var(--bad); }
+  @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; margin: 8px 0 0;
+    font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  }
+  pre.no-wrap { white-space: pre; }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-str); }
+  pre .n { color: var(--code-num); }
+  pre .c { color: var(--code-cmt); font-style: italic; }
+  pre .t { color: var(--code-tag); }
+
+  code.inline {
+    background: var(--bg-3); border: 1px solid var(--line);
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 12.5px; color: var(--accent-2);
+  }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; font-size: 11px; border-radius: 999px;
+    background: var(--bg-3); border: 1px solid var(--line); color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .pill.good { color: var(--good); border-color: rgba(65,192,138,0.4); }
+  .pill.bad { color: var(--bad); border-color: rgba(239,111,108,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(226,185,107,0.4); }
+  .pill.info { color: var(--info); border-color: rgba(111,169,255,0.4); }
+
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-3); font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 0; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-bottom: none; padding: 8px 14px; cursor: pointer; border-radius: 6px 6px 0 0;
+    font-size: 13px;
+  }
+  .tab.active { background: var(--bg-2); color: var(--text); border-color: var(--line); }
+  .tab-panel { display: none; border: 1px solid var(--line); border-top: none;
+    padding: 14px 16px; border-radius: 0 6px 6px 6px; background: var(--bg-2); }
+  .tab-panel.active { display: block; }
+
+  .callout {
+    border-left: 3px solid var(--info);
+    background: rgba(111,169,255,0.06);
+    padding: 12px 16px; border-radius: 0 8px 8px 0;
+    color: var(--text); margin: 12px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(226,185,107,0.06); }
+  .callout.bad { border-left-color: var(--bad); background: rgba(239,111,108,0.06); }
+  .callout.good { border-left-color: var(--good); background: rgba(65,192,138,0.06); }
+
+  /* Priority bar */
+  .priority {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+    margin: 14px 0;
+  }
+  .priority .lvl {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 12px 12px; position: relative;
+    font-size: 12.5px;
+  }
+  .priority .lvl .rank {
+    position: absolute; top: -10px; left: 12px;
+    background: var(--accent); color: #0b0f17; font-weight: 700;
+    padding: 2px 8px; border-radius: 4px; font-size: 11px;
+  }
+  .priority .lvl h6 { margin: 6px 0 4px; font-size: 13px; }
+  .priority .lvl p { margin: 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1100px) { .priority { grid-template-columns: repeat(2, 1fr); } }
+
+  /* Effort meter */
+  .effort-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .effort {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 14px 12px; text-align: left;
+    position: relative; overflow: hidden;
+  }
+  .effort .lev { font-family: monospace; font-size: 13px; color: var(--accent); font-weight: 700; }
+  .effort h6 { margin: 4px 0 6px; font-size: 13px; }
+  .effort p { margin: 0; color: var(--muted); font-size: 12px; }
+  .effort .bar {
+    margin-top: 10px; height: 6px; background: var(--bg-3); border-radius: 3px; overflow: hidden;
+  }
+  .effort .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--info), var(--accent)); }
+  @media (max-width: 1100px) { .effort-grid { grid-template-columns: 1fr 1fr; } }
+
+  .qref { display: grid; grid-template-columns: 1fr 2fr; gap: 8px 16px; }
+  .qref dt { font-family: monospace; color: var(--accent-2); }
+  .qref dd { margin: 0; color: var(--muted); }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--info); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2a3a55; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>Claude • <b>Prompting Guide</b></h1>
+    </div>
+    <nav>
+      <div class="group">Foundations</div>
+      <ul>
+        <li><a href="#golden" class="active">1 · The Golden Rule</a></li>
+        <li><a href="#priorities">2 · Priority Stack</a></li>
+        <li><a href="#clear">3 · Be Clear &amp; Direct</a></li>
+        <li><a href="#context">4 · Add Context</a></li>
+      </ul>
+      <div class="group">Core Techniques</div>
+      <ul>
+        <li><a href="#examples">5 · Few-Shot Examples</a></li>
+        <li><a href="#xml">6 · XML Structuring</a></li>
+        <li><a href="#role">7 · Role &amp; System Prompts</a></li>
+        <li><a href="#longctx">8 · Long Context</a></li>
+        <li><a href="#format">9 · Output Format Control</a></li>
+      </ul>
+      <div class="group">Reasoning &amp; Agents</div>
+      <ul>
+        <li><a href="#thinking">10 · Thinking &amp; Effort</a></li>
+        <li><a href="#tools">11 · Prompting for Tools</a></li>
+        <li><a href="#agentic">12 · Agentic Workflows</a></li>
+        <li><a href="#chain">13 · Chain Complex Prompts</a></li>
+      </ul>
+      <div class="group">Wrap Up</div>
+      <ul>
+        <li><a href="#prefill">14 · Migrating Off Prefill</a></li>
+        <li><a href="#antipatterns">15 · Anti-Patterns</a></li>
+        <li><a href="#cheatsheet">16 · Cheat Sheet</a></li>
+        <li><a href="#refs">References</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main>
+
+    <div class="hero">
+      <div class="eyebrow">Anthropic Official Docs · Distilled</div>
+      <h2>Prompt Engineering Best Practices for Claude</h2>
+      <p>A pragmatic, ordered playbook for getting the most out of Claude — from the golden rule through XML structure, examples, roles, thinking, and agentic workflows. Quoted from <code class="inline">platform.claude.com/docs</code> for Opus 4.7, Sonnet 4.6, and Haiku 4.5.</p>
+      <div class="meta">
+        <span>Latest models: <b>Opus 4.7 · Sonnet 4.6 · Haiku 4.5</b></span>
+        <span>Source: <b>Prompting best practices · Define success criteria · Migration guide</b></span>
+      </div>
+    </div>
+
+    <!-- ============== 1. THE GOLDEN RULE ============== -->
+    <section id="golden">
+      <h3><span class="num">1</span> The Golden Rule of Prompting</h3>
+      <p class="lede">The single sentence that beats every other piece of advice.</p>
+
+      <div class="card">
+        <p style="font-size: 16px; color: var(--text);"><i>"Show your prompt to a colleague with minimal context on the task and ask them to follow it. If they'd be confused, Claude will be too."</i></p>
+        <p style="color:var(--muted); margin-top: 6px;">— <span class="mono">Prompting best practices</span></p>
+      </div>
+
+      <div class="callout good">
+        <strong>Think of Claude as a brilliant but new employee</strong> who lacks context on your norms and workflows. The more precisely you explain what you want, the better the result. Don't expect inference where you can supply specification.
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill good">DO</span>
+          <h4 style="margin-top:8px;">Specify outputs</h4>
+          <p style="color:var(--muted);">State the desired format, length, tone, and constraints up front.</p>
+        </div>
+        <div class="card">
+          <span class="pill good">DO</span>
+          <h4 style="margin-top:8px;">Sequence steps</h4>
+          <p style="color:var(--muted);">Use numbered lists / bullets when order or completeness matters.</p>
+        </div>
+        <div class="card">
+          <span class="pill good">DO</span>
+          <h4 style="margin-top:8px;">Explain the "why"</h4>
+          <p style="color:var(--muted);">Motivation lets Claude generalize correctly to cases you didn't enumerate.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== 2. PRIORITY STACK ============== -->
+    <section id="priorities">
+      <h3><span class="num">2</span> The Priority Stack — Try Techniques in This Order</h3>
+      <p class="lede">Not every problem needs every technique. Reach for them in roughly this order when iterating.</p>
+
+      <div class="priority">
+        <div class="lvl"><span class="rank">1</span><h6>Be clear &amp; direct</h6><p>Specify output, format, constraints.</p></div>
+        <div class="lvl"><span class="rank">2</span><h6>Add context</h6><p>Explain why; supply background info.</p></div>
+        <div class="lvl"><span class="rank">3</span><h6>Few-shot examples</h6><p>3–5 diverse examples in <code class="inline">&lt;example&gt;</code> tags.</p></div>
+        <div class="lvl"><span class="rank">4</span><h6>XML structure</h6><p>Tag instructions, context, input, examples.</p></div>
+        <div class="lvl"><span class="rank">5</span><h6>System role</h6><p>One-sentence persona via <code class="inline">system</code>.</p></div>
+        <div class="lvl"><span class="rank">6</span><h6>Thinking / effort</h6><p>Adaptive thinking + <code class="inline">effort</code> tuning.</p></div>
+      </div>
+
+      <p style="color:var(--muted); font-size: 13px; margin-top: 10px;">If clarity (step 1) and examples (step 3) don't solve it, the higher-numbered techniques rarely fix the root cause. Iterate on prompts <em>against an eval set</em>, never against vibes.</p>
+    </section>
+
+    <!-- ============== 3. BE CLEAR AND DIRECT ============== -->
+    <section id="clear">
+      <h3><span class="num">3</span> Be Clear &amp; Direct</h3>
+      <p class="lede">Specifying outputs explicitly outperforms relying on Claude to infer.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>LESS EFFECTIVE</h5>
+<pre>Create an analytics dashboard</pre>
+          <p style="margin-top:8px; color:var(--muted); font-size:13px;">Underspecified — Claude has no idea what depth / scope you want.</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>MORE EFFECTIVE</h5>
+<pre>Create an analytics dashboard. Include as many relevant features
+and interactions as possible. Go beyond the basics to create a
+fully-featured implementation.</pre>
+          <p style="margin-top:8px; color:var(--muted); font-size:13px;">Adds modifiers ("relevant", "go beyond basics") that lift quality dramatically.</p>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px;">
+        <strong>Newer models interpret prompts more literally.</strong> Claude Opus 4.7 will not silently generalize an instruction from one item to another. If you need an instruction applied broadly, state the scope: <i>"Apply this formatting to every section, not just the first one."</i>
+      </div>
+
+      <div class="callout">
+        <strong>Tell Claude what to do, not what NOT to do.</strong>
+        Instead of <code class="inline">"Do not use markdown"</code>, try <code class="inline">"Your response should be composed of smoothly flowing prose paragraphs."</code> Positive examples beat negative instructions.
+      </div>
+    </section>
+
+    <!-- ============== 4. ADD CONTEXT ============== -->
+    <section id="context">
+      <h3><span class="num">4</span> Add Context to Your Instructions</h3>
+      <p class="lede">Explaining <em>why</em> lets Claude generalize the rule to cases you didn't think of.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>JUST THE RULE</h5>
+<pre>NEVER use ellipses</pre>
+          <p style="margin-top:8px; color:var(--muted); font-size:13px;">Brittle. Claude may still produce equivalent quirks (em-dashes, suspension marks, etc.).</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>RULE + REASON</h5>
+<pre>Your response will be read aloud by a text-to-speech engine,
+so never use ellipses since the text-to-speech engine will not
+know how to pronounce them.</pre>
+          <p style="margin-top:8px; color:var(--muted); font-size:13px;">Claude generalizes the constraint correctly — avoids related TTS-unfriendly punctuation too.</p>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>Quote from the docs:</strong> <i>"Providing context or motivation behind your instructions … can help Claude better understand your goals and deliver more targeted responses. Claude is smart enough to generalize from the explanation."</i>
+      </div>
+    </section>
+
+    <!-- ============== 5. EXAMPLES ============== -->
+    <section id="examples">
+      <h3><span class="num">5</span> Few-Shot / Multishot Examples</h3>
+      <p class="lede"><i>"Examples are one of the most reliable ways to steer Claude's output format, tone, and structure."</i></p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h4 style="color: var(--good);">Relevant</h4>
+          <p style="color:var(--muted);">Mirror your actual use case closely.</p>
+        </div>
+        <div class="card">
+          <h4 style="color: var(--good);">Diverse</h4>
+          <p style="color:var(--muted);">Cover edge cases and vary enough that Claude doesn't latch onto unintended patterns.</p>
+        </div>
+        <div class="card">
+          <h4 style="color: var(--good);">Structured</h4>
+          <p style="color:var(--muted);">Wrap each in <code class="inline">&lt;example&gt;</code> and the set in <code class="inline">&lt;examples&gt;</code> tags.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Quantity:</strong> <i>"Include 3–5 examples for best results. You can also ask Claude to evaluate your examples for relevance and diversity, or to generate additional ones based on your initial set."</i>
+      </div>
+
+<pre><span class="t">&lt;examples&gt;</span>
+  <span class="t">&lt;example&gt;</span>
+    <span class="t">&lt;input&gt;</span>The package arrived two days late and the box was damaged.<span class="t">&lt;/input&gt;</span>
+    <span class="t">&lt;classification&gt;</span>Negative<span class="t">&lt;/classification&gt;</span>
+    <span class="t">&lt;reason&gt;</span>Customer expresses dissatisfaction with delivery and condition.<span class="t">&lt;/reason&gt;</span>
+  <span class="t">&lt;/example&gt;</span>
+  <span class="t">&lt;example&gt;</span>
+    <span class="t">&lt;input&gt;</span>Item works as described. Nothing special but no complaints.<span class="t">&lt;/input&gt;</span>
+    <span class="t">&lt;classification&gt;</span>Neutral<span class="t">&lt;/classification&gt;</span>
+    <span class="t">&lt;reason&gt;</span>Factual statement, no positive or negative affect.<span class="t">&lt;/reason&gt;</span>
+  <span class="t">&lt;/example&gt;</span>
+  <span class="t">&lt;example&gt;</span>
+    <span class="t">&lt;input&gt;</span>Best product I've bought all year — exceeded expectations.<span class="t">&lt;/input&gt;</span>
+    <span class="t">&lt;classification&gt;</span>Positive<span class="t">&lt;/classification&gt;</span>
+    <span class="t">&lt;reason&gt;</span>Strong superlative language signals enthusiasm.<span class="t">&lt;/reason&gt;</span>
+  <span class="t">&lt;/example&gt;</span>
+<span class="t">&lt;/examples&gt;</span>
+
+Now classify this review:
+<span class="t">&lt;input&gt;</span>{{REVIEW}}<span class="t">&lt;/input&gt;</span></pre>
+
+      <div class="callout good">
+        <strong>Pro tip:</strong> When using extended/adaptive thinking, put a <code class="inline">&lt;thinking&gt;</code> block <em>inside</em> your example so Claude learns the reasoning <em>style</em>, not just the output shape.
+      </div>
+    </section>
+
+    <!-- ============== 6. XML STRUCTURING ============== -->
+    <section id="xml">
+      <h3><span class="num">6</span> Structure Prompts with XML Tags</h3>
+      <p class="lede">XML tags are how you tell Claude "this part is instructions, this part is data."</p>
+
+      <div class="card">
+        <p><i>"XML tags help Claude parse complex prompts unambiguously, especially when your prompt mixes instructions, context, examples, and variable inputs."</i></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Best practices</h4>
+          <ul style="color:var(--muted);">
+            <li>Use consistent, descriptive tag names across your prompts</li>
+            <li>Nest when content has natural hierarchy (docs inside <code class="inline">&lt;documents&gt;</code>, each as <code class="inline">&lt;document index="n"&gt;</code>)</li>
+            <li>Common tag conventions: <code class="inline">&lt;instructions&gt;</code>, <code class="inline">&lt;context&gt;</code>, <code class="inline">&lt;input&gt;</code>, <code class="inline">&lt;example&gt;</code>, <code class="inline">&lt;output_format&gt;</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Why it works</h4>
+          <ul style="color:var(--muted);">
+            <li>Eliminates ambiguity between instructions and data</li>
+            <li>Lets you reference sections by name later in the prompt</li>
+            <li>Mirrors training data conventions Claude knows well</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top:14px;">
+        <button class="tab active" data-tab="x-flat">Flat structure</button>
+        <button class="tab" data-tab="x-docs">Multi-document</button>
+        <button class="tab" data-tab="x-quote">Quote-then-answer</button>
+      </div>
+      <div class="tab-panel active" id="x-flat">
+<pre><span class="t">&lt;instructions&gt;</span>
+You are a customer support classifier. Categorize messages
+as Billing, Technical, or General.
+<span class="t">&lt;/instructions&gt;</span>
+
+<span class="t">&lt;context&gt;</span>
+Our product is a B2B SaaS analytics platform. Free trial users
+do not have billing accounts.
+<span class="t">&lt;/context&gt;</span>
+
+<span class="t">&lt;input&gt;</span>
+{{USER_MESSAGE}}
+<span class="t">&lt;/input&gt;</span>
+
+<span class="t">&lt;output_format&gt;</span>
+JSON: { "category": "...", "confidence": 0-1 }
+<span class="t">&lt;/output_format&gt;</span></pre>
+      </div>
+      <div class="tab-panel" id="x-docs">
+<pre><span class="t">&lt;documents&gt;</span>
+  <span class="t">&lt;document index="1"&gt;</span>
+    <span class="t">&lt;source&gt;</span>annual_report_2023.pdf<span class="t">&lt;/source&gt;</span>
+    <span class="t">&lt;document_content&gt;</span>
+      {{ANNUAL_REPORT}}
+    <span class="t">&lt;/document_content&gt;</span>
+  <span class="t">&lt;/document&gt;</span>
+  <span class="t">&lt;document index="2"&gt;</span>
+    <span class="t">&lt;source&gt;</span>competitor_analysis_q2.xlsx<span class="t">&lt;/source&gt;</span>
+    <span class="t">&lt;document_content&gt;</span>
+      {{COMPETITOR_ANALYSIS}}
+    <span class="t">&lt;/document_content&gt;</span>
+  <span class="t">&lt;/document&gt;</span>
+<span class="t">&lt;/documents&gt;</span>
+
+Analyze the annual report and competitor analysis. Identify
+strategic advantages and recommend Q3 focus areas.</pre>
+      </div>
+      <div class="tab-panel" id="x-quote">
+<pre>You are an AI physician's assistant. Your task is to help
+doctors diagnose possible patient illnesses.
+
+<span class="t">&lt;documents&gt;</span>
+  <span class="t">&lt;document index="1"&gt;</span>
+    <span class="t">&lt;source&gt;</span>patient_symptoms.txt<span class="t">&lt;/source&gt;</span>
+    <span class="t">&lt;document_content&gt;</span>{{PATIENT_SYMPTOMS}}<span class="t">&lt;/document_content&gt;</span>
+  <span class="t">&lt;/document&gt;</span>
+  <span class="t">&lt;document index="2"&gt;</span>
+    <span class="t">&lt;source&gt;</span>patient_records.txt<span class="t">&lt;/source&gt;</span>
+    <span class="t">&lt;document_content&gt;</span>{{PATIENT_RECORDS}}<span class="t">&lt;/document_content&gt;</span>
+  <span class="t">&lt;/document&gt;</span>
+<span class="t">&lt;/documents&gt;</span>
+
+Find quotes from the patient records relevant to diagnosing
+the reported symptoms. Place these in <span class="t">&lt;quotes&gt;</span> tags. Then,
+based on these quotes, list all info that would help diagnose.
+Place your diagnostic info in <span class="t">&lt;info&gt;</span> tags.</pre>
+      </div>
+    </section>
+
+    <!-- ============== 7. SYSTEM ROLE ============== -->
+    <section id="role">
+      <h3><span class="num">7</span> Give Claude a Role via System Prompt</h3>
+      <p class="lede">A one-sentence persona in the <code class="inline">system</code> field focuses behavior and tone.</p>
+
+      <div class="card">
+        <p><i>"Setting a role in the system prompt focuses Claude's behavior and tone for your use case. Even a single sentence makes a difference."</i></p>
+      </div>
+
+<pre><span class="k">import</span> anthropic
+
+client = anthropic.Anthropic()
+
+message = client.messages.create(
+    model=<span class="s">"claude-opus-4-7"</span>,
+    max_tokens=<span class="n">1024</span>,
+    system=<span class="s">"You are a helpful coding assistant specializing in Python."</span>,
+    messages=[
+        {<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"How do I sort a list of dictionaries by key?"</span>}
+    ],
+)</pre>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <h4>Use the system prompt for</h4>
+          <ul style="color:var(--muted);">
+            <li>Persona / role (domain expertise, tone, voice)</li>
+            <li>Persistent constraints (always reply in JSON; never use emoji)</li>
+            <li>Tool-use defaults and parallel-tool guidance</li>
+            <li>Output format rules that apply across every turn</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Keep in the user message</h4>
+          <ul style="color:var(--muted);">
+            <li>The specific task or question</li>
+            <li>Variable data (documents, inputs)</li>
+            <li>Per-request instructions that won't repeat</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== 8. LONG CONTEXT ============== -->
+    <section id="longctx">
+      <h3><span class="num">8</span> Long Context Prompting (20k+ Tokens)</h3>
+      <p class="lede">For document-heavy prompts, position and structure matter as much as content.</p>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill info">RULE</span>
+          <h4 style="margin-top:8px;">Put long data at the top</h4>
+          <p style="color:var(--muted);">Long documents go <em>above</em> your query, instructions, and examples.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">RULE</span>
+          <h4 style="margin-top:8px;">Wrap each doc in XML</h4>
+          <p style="color:var(--muted);">Use <code class="inline">&lt;document&gt;</code> with <code class="inline">&lt;source&gt;</code> + <code class="inline">&lt;document_content&gt;</code> subtags.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">RULE</span>
+          <h4 style="margin-top:8px;">Ground in quotes</h4>
+          <p style="color:var(--muted);">Ask Claude to <em>quote relevant passages first</em> before answering.</p>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The 30% lift:</strong> <i>"Queries at the end can improve response quality by up to 30% in tests, especially with complex, multi-document inputs."</i>
+      </div>
+
+      <div class="callout">
+        <strong>Context awareness in 4.5/4.6 models:</strong> Claude can now track its remaining token budget. If you're using context compaction or memory tools, tell Claude in the prompt so it doesn't artificially wrap up work as it nears the limit.
+      </div>
+    </section>
+
+    <!-- ============== 9. OUTPUT FORMAT ============== -->
+    <section id="format">
+      <h3><span class="num">9</span> Controlling Output Format</h3>
+      <p class="lede">Four effective levers for shaping what Claude returns.</p>
+
+      <table>
+        <thead><tr><th>Lever</th><th>Use when</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>1. Positive instructions</b></td>
+            <td>Steering away from a behavior</td>
+            <td>"Compose smoothly flowing prose paragraphs" beats "Don't use markdown."</td>
+          </tr>
+          <tr>
+            <td><b>2. XML format tags</b></td>
+            <td>You want specific content in a known location</td>
+            <td>"Place your answer inside <code class="inline">&lt;final_answer&gt;</code> tags."</td>
+          </tr>
+          <tr>
+            <td><b>3. Match prompt to output</b></td>
+            <td>Steering markdown levels</td>
+            <td>If you want prose output, write your prompt in prose (not bullets).</td>
+          </tr>
+          <tr>
+            <td><b>4. Structured Outputs</b></td>
+            <td>Strict JSON schema conformance</td>
+            <td>Replaces prefilled JSON tricks on 4.6+ models.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout warn">
+        <strong>Newer models are less verbose by default.</strong> Opus 4.7 calibrates response length to task complexity. If you need long-form output, ask for it ("Provide a comprehensive analysis…"). If you want it shorter, say so explicitly: <code class="inline">"Provide concise, focused responses. Skip non-essential context, and keep examples minimal."</code>
+      </div>
+
+<pre><span class="t">&lt;avoid_excessive_markdown_and_bullet_points&gt;</span>
+When writing reports, documents, technical explanations, analyses, or
+any long-form content, write in clear, flowing prose using complete
+paragraphs and sentences. Use standard paragraph breaks for organization
+and reserve markdown primarily for inline code, code blocks, and simple
+headings. Avoid using <span class="t">**bold**</span> and <span class="t">*italics*</span>.
+
+DO NOT use ordered or unordered lists unless: a) you're presenting truly
+discrete items where a list format is the best option, or b) the user
+explicitly requests a list or ranking.
+<span class="t">&lt;/avoid_excessive_markdown_and_bullet_points&gt;</span></pre>
+    </section>
+
+    <!-- ============== 10. THINKING & EFFORT ============== -->
+    <section id="thinking">
+      <h3><span class="num">10</span> Thinking, Reasoning &amp; the Effort Parameter</h3>
+      <p class="lede">Tune intelligence vs. token spend with <code class="inline">effort</code>, and shape reasoning with adaptive thinking.</p>
+
+      <div class="effort-grid">
+        <div class="effort">
+          <span class="lev">low</span>
+          <h6>Latency / cost</h6>
+          <p>Short, scoped tasks not sensitive to intelligence.</p>
+          <div class="bar"><i style="width: 20%;"></i></div>
+        </div>
+        <div class="effort">
+          <span class="lev">medium</span>
+          <h6>Cost-sensitive</h6>
+          <p>Reduce tokens while trading off intelligence.</p>
+          <div class="bar"><i style="width: 45%;"></i></div>
+        </div>
+        <div class="effort">
+          <span class="lev">high</span>
+          <h6>Recommended floor</h6>
+          <p>Minimum for most intelligence-sensitive use cases.</p>
+          <div class="bar"><i style="width: 70%;"></i></div>
+        </div>
+        <div class="effort">
+          <span class="lev">xhigh</span>
+          <h6>Coding / agents</h6>
+          <p>Best for coding and agentic use cases.</p>
+          <div class="bar"><i style="width: 88%;"></i></div>
+        </div>
+        <div class="effort">
+          <span class="lev">max</span>
+          <h6>Maximum effort</h6>
+          <p>Diminishing returns; may overthink. Test on your task.</p>
+          <div class="bar"><i style="width: 100%;"></i></div>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px;">
+        <strong>If you see shallow reasoning on complex problems,</strong> raise <code class="inline">effort</code> to <code class="inline">high</code> or <code class="inline">xhigh</code> rather than prompting around it. If you need to keep effort low for latency, add targeted guidance: <i>"This task involves multi-step reasoning. Think carefully through the problem before responding."</i>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Encourage thinking</h4>
+<pre>After receiving tool results, carefully reflect on
+their quality and determine optimal next steps before
+proceeding. Use your thinking to plan and iterate
+based on this new information.</pre>
+        </div>
+        <div class="card">
+          <h4>Discourage overthinking</h4>
+<pre>Extended thinking adds latency and should only be used
+when it will meaningfully improve answer quality —
+typically for problems that require multi-step
+reasoning. When in doubt, respond directly.</pre>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Adaptive thinking is the new default</strong> for Opus 4.6/4.7 and Sonnet 4.6. Use <code class="inline">thinking: {type: "adaptive"}</code> + <code class="inline">effort</code>. Manual <code class="inline">budget_tokens</code> still works on older models but is deprecated.
+      </div>
+
+      <div class="callout good">
+        <strong>Prefer general over prescriptive:</strong> <i>"A prompt like 'think thoroughly' often produces better reasoning than a hand-written step-by-step plan. Claude's reasoning frequently exceeds what a human would prescribe."</i>
+      </div>
+    </section>
+
+    <!-- ============== 11. TOOLS ============== -->
+    <section id="tools">
+      <h3><span class="num">11</span> Prompting for Tool Use</h3>
+      <p class="lede">How you phrase the request changes whether Claude <em>suggests</em> or <em>does</em>.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WILL ONLY SUGGEST</h5>
+<pre>Can you suggest some changes to improve this function?</pre>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>WILL MAKE THE CHANGES</h5>
+<pre>Change this function to improve its performance.
+
+<span class="c"># or</span>
+
+Make these edits to the authentication flow.</pre>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h4>Steering action by default</h4>
+<pre><span class="t">&lt;default_to_action&gt;</span>
+By default, implement changes rather than only suggesting them. If
+the user's intent is unclear, infer the most useful likely action
+and proceed, using tools to discover any missing details instead
+of guessing.
+<span class="t">&lt;/default_to_action&gt;</span></pre>
+      </div>
+
+      <div class="card">
+        <h4>Steering hesitation when you want it</h4>
+<pre><span class="t">&lt;do_not_act_before_instructions&gt;</span>
+Do not jump into implementation or change files unless clearly
+instructed to make changes. When the user's intent is ambiguous,
+default to providing information, doing research, and providing
+recommendations rather than taking action.
+<span class="t">&lt;/do_not_act_before_instructions&gt;</span></pre>
+      </div>
+
+      <div class="card">
+        <h4>Maximize parallel tool execution</h4>
+<pre><span class="t">&lt;use_parallel_tool_calls&gt;</span>
+If you intend to call multiple tools and there are no dependencies
+between them, make all of the independent tool calls in parallel.
+For example, when reading 3 files, run 3 tool calls in parallel.
+However, if some tool calls depend on previous calls to inform
+dependent values, do NOT call them in parallel — call sequentially.
+Never use placeholders or guess missing parameters.
+<span class="t">&lt;/use_parallel_tool_calls&gt;</span></pre>
+      </div>
+
+      <div class="callout warn">
+        <strong>Dial back "anti-laziness" prompting on new models.</strong> If you had aggressive language like <i>"CRITICAL: You MUST use this tool when..."</i>, replace with normal prompting like <i>"Use this tool when..."</i> Claude 4.6+ is much more responsive to the system prompt and may overtrigger on old aggressive prompts.
+      </div>
+    </section>
+
+    <!-- ============== 12. AGENTIC ============== -->
+    <section id="agentic">
+      <h3><span class="num">12</span> Agentic Workflows</h3>
+      <p class="lede">Patterns for long-horizon, multi-step autonomous work.</p>
+
+      <table>
+        <thead><tr><th>Concern</th><th>What to prompt for</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><b>Context windows running out</b></td>
+            <td>Tell Claude about your compaction / memory setup so it doesn't artificially wrap up early. Pair with the <a style="color:var(--info);" href="https://docs.claude.com/en/agents-and-tools/tool-use/memory-tool">memory tool</a>.</td>
+          </tr>
+          <tr>
+            <td><b>Long-horizon state tracking</b></td>
+            <td>Use JSON for structured state (<code class="inline">tests.json</code>), prose for progress notes (<code class="inline">progress.txt</code>), git for checkpoints.</td>
+          </tr>
+          <tr>
+            <td><b>Reversible vs irreversible actions</b></td>
+            <td>Explicitly tell Claude which categories warrant confirmation (deletes, force-pushes, sends).</td>
+          </tr>
+          <tr>
+            <td><b>Subagent overuse</b></td>
+            <td>Opus 4.6/4.7 spawn subagents proactively — sometimes too eagerly. Constrain when they should NOT delegate.</td>
+          </tr>
+          <tr>
+            <td><b>Overengineering</b></td>
+            <td>Explicitly forbid unrequested abstractions, docstrings, and "improvements."</td>
+          </tr>
+          <tr>
+            <td><b>Hallucination in coding</b></td>
+            <td>Forbid speculation about unread files. Require investigation before claims.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="card" style="margin-top:14px;">
+        <h4>Anti-overengineering snippet</h4>
+<pre>Avoid over-engineering. Only make changes that are directly requested
+or clearly necessary. Keep solutions simple and focused:
+
+- Scope: Don't add features, refactor, or "improvements" beyond what
+  was asked. A bug fix doesn't need surrounding code cleaned up.
+- Documentation: Don't add docstrings, comments, or type annotations
+  to code you didn't change. Only add comments where the logic isn't
+  self-evident.
+- Defensive coding: Don't add error handling or validation for
+  scenarios that can't happen. Only validate at system boundaries.
+- Abstractions: Don't create helpers for one-time operations. Don't
+  design for hypothetical future requirements.</pre>
+      </div>
+
+      <div class="card">
+        <h4>Anti-hallucination snippet</h4>
+<pre><span class="t">&lt;investigate_before_answering&gt;</span>
+Never speculate about code you have not opened. If the user
+references a specific file, you MUST read the file before answering.
+Make sure to investigate and read relevant files BEFORE answering
+questions about the codebase. Never make any claims about code
+before investigating unless you are certain of the correct answer.
+<span class="t">&lt;/investigate_before_answering&gt;</span></pre>
+      </div>
+
+      <div class="card">
+        <h4>Context-budget snippet</h4>
+<pre>Your context window will be automatically compacted as it approaches
+its limit, allowing you to continue working indefinitely from where
+you left off. Therefore, do not stop tasks early due to token budget
+concerns. As you approach your token budget limit, save your current
+progress and state to memory before the context window refreshes.
+Always be as persistent and autonomous as possible.</pre>
+      </div>
+    </section>
+
+    <!-- ============== 13. CHAIN COMPLEX PROMPTS ============== -->
+    <section id="chain">
+      <h3><span class="num">13</span> Chain Complex Prompts</h3>
+      <p class="lede">When one prompt isn't enough, decompose into a pipeline of API calls.</p>
+
+      <div class="card">
+        <p><i>"With adaptive thinking and subagent orchestration, Claude handles most multi-step reasoning internally. Explicit prompt chaining (breaking a task into sequential API calls) is still useful when you need to inspect intermediate outputs or enforce a specific pipeline structure."</i></p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill info">PATTERN</span>
+          <h4 style="margin-top:8px;">Generate → Review → Refine</h4>
+          <p style="color:var(--muted);">Draft, then have Claude critique against criteria, then refine. Most common chain.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">PATTERN</span>
+          <h4 style="margin-top:8px;">Extract → Reason → Format</h4>
+          <p style="color:var(--muted);">Extract structured data → reason over it → format for the consumer.</p>
+        </div>
+        <div class="card">
+          <span class="pill info">PATTERN</span>
+          <h4 style="margin-top:8px;">Plan → Execute → Verify</h4>
+          <p style="color:var(--muted);">Plan steps in one call, execute in another, verify in a third.</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Why chain instead of one prompt:</strong> you get explicit inspection points to log, evaluate, branch, or insert deterministic logic between stages. Trade: more latency and tokens.
+      </div>
+    </section>
+
+    <!-- ============== 14. PREFILL MIGRATION ============== -->
+    <section id="prefill">
+      <h3><span class="num">14</span> Migrating Away from Prefilled Responses</h3>
+      <p class="lede"><span class="pill bad">BREAKING CHANGE</span> &nbsp;Starting with Claude 4.6, prefilled assistant messages on the last turn return a 400 error.</p>
+
+      <div class="card">
+        <p><i>"Model intelligence and instruction following have advanced such that most use cases of prefill no longer require it. Earlier models continue to support prefills, and adding assistant messages elsewhere in the conversation is not affected."</i></p>
+      </div>
+
+      <table>
+        <thead><tr><th>Old prefill use</th><th>New approach</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Force JSON/YAML structure with prefilled <code class="inline">{</code></td>
+            <td>Use <b>Structured Outputs</b> with a JSON Schema. Or for classification, use tools with an enum field.</td>
+          </tr>
+          <tr>
+            <td>Skip preambles with <code class="inline">Here is the summary:\n</code></td>
+            <td>System prompt: <i>"Respond directly without preamble. Do not start with phrases like 'Here is…', 'Based on…'"</i> Or wrap output in XML.</td>
+          </tr>
+          <tr>
+            <td>Steer around bad refusals</td>
+            <td>Claude is much better at appropriate refusals now. Clear user-message prompting suffices.</td>
+          </tr>
+          <tr>
+            <td>Continue interrupted responses</td>
+            <td>Move the continuation into a new <b>user message</b>: <i>"Your previous response was interrupted and ended with `…`. Continue from where you left off."</i></td>
+          </tr>
+          <tr>
+            <td>Inject context hydration reminders</td>
+            <td>Inject into the user turn, or expose context via tools the model can call.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============== 15. ANTI-PATTERNS ============== -->
+    <section id="antipatterns">
+      <h3><span class="num">15</span> Anti-Patterns to Avoid</h3>
+      <p class="lede">Common prompting mistakes, with what to do instead.</p>
+
+      <table>
+        <thead><tr><th>Anti-pattern</th><th>Why it fails</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>"Create an analytics dashboard" (vague)</td>
+            <td>Claude picks a generic default; you blame the model.</td>
+            <td>Add modifiers: <i>"…include as many relevant features as possible. Go beyond the basics."</i></td>
+          </tr>
+          <tr>
+            <td>Long lists of <em>don'ts</em> (NEVER X, NEVER Y)</td>
+            <td>Negative framing primes the very behavior, and is brittle to variants.</td>
+            <td>State what TO do. Add the <em>why</em>.</td>
+          </tr>
+          <tr>
+            <td>Markdown-heavy prompt for prose output</td>
+            <td>Output style mirrors prompt style — you'll get bullet-y output.</td>
+            <td>Write the prompt in the format you want back.</td>
+          </tr>
+          <tr>
+            <td>Aggressive language ("CRITICAL: You MUST…")</td>
+            <td>4.6+ models <em>obey</em> that and overtrigger.</td>
+            <td>Normal phrasing: "Use this tool when…"</td>
+          </tr>
+          <tr>
+            <td>Prefilling <code class="inline">{</code> to force JSON on 4.6+</td>
+            <td>Returns 400 error.</td>
+            <td>Use Structured Outputs / tool calling.</td>
+          </tr>
+          <tr>
+            <td>Putting long documents <em>after</em> the question</td>
+            <td>Up to 30% worse on multi-document tasks.</td>
+            <td>Long docs at the top; question last.</td>
+          </tr>
+          <tr>
+            <td>Hand-written CoT step plans</td>
+            <td>Often more restrictive than Claude's own reasoning.</td>
+            <td>"Think thoroughly" + adaptive thinking.</td>
+          </tr>
+          <tr>
+            <td>"Default to using [tool]" on new models</td>
+            <td>Causes overtriggering.</td>
+            <td>"Use [tool] when it would enhance your understanding."</td>
+          </tr>
+          <tr>
+            <td>Iterating on prompts by vibes</td>
+            <td>Improvements regress invisibly.</td>
+            <td>Build an eval set FIRST; iterate against it.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============== 16. CHEAT SHEET ============== -->
+    <section id="cheatsheet">
+      <h3><span class="num">16</span> Quick Reference Cheat Sheet</h3>
+      <p class="lede">Print-friendly checklists for prompt authoring &amp; review.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Per-prompt checklist</h4>
+          <dl class="qref">
+            <dt>Golden rule</dt><dd>Would a new hire understand this?</dd>
+            <dt>Output shape</dt><dd>Format, length, tone explicit</dd>
+            <dt>Sequence</dt><dd>Numbered steps when order matters</dd>
+            <dt>Context</dt><dd>Why behind each non-obvious rule</dd>
+            <dt>Examples</dt><dd>3–5, diverse, in <code class="inline">&lt;examples&gt;</code> tags</dd>
+            <dt>XML structure</dt><dd>Tag instructions / context / input / output</dd>
+            <dt>Long docs</dt><dd>At top; query at bottom; quote-first</dd>
+            <dt>Positive framing</dt><dd>What TO do, not what NOT to do</dd>
+            <dt>Scope explicit</dt><dd>State if rule applies broadly</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h4>API config checklist</h4>
+          <dl class="qref">
+            <dt>system</dt><dd>Persona + persistent constraints</dd>
+            <dt>effort</dt><dd><code class="inline">high</code> floor; <code class="inline">xhigh</code> for coding/agents</dd>
+            <dt>thinking</dt><dd><code class="inline">{type:"adaptive"}</code> on 4.6+</dd>
+            <dt>max_tokens</dt><dd>64k for <code class="inline">xhigh</code>/<code class="inline">max</code> effort</dd>
+            <dt>tools</dt><dd>Defined; no aggressive "MUST USE" prompts</dd>
+            <dt>prefill</dt><dd>None on last assistant turn (4.6+)</dd>
+            <dt>structured</dt><dd>Structured Outputs for strict JSON</dd>
+            <dt>evals</dt><dd>Eval set in place before iterating</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>Iteration loop:</strong> 1) Define success criteria. 2) Build an eval set. 3) Write a draft prompt. 4) Apply the priority stack (clarity → context → examples → XML → role → thinking). 5) Measure. 6) Repeat from step 4.
+      </div>
+    </section>
+
+    <!-- ============== REFERENCES ============== -->
+    <section id="refs">
+      <h3><span class="num">★</span> References (Official)</h3>
+      <ul style="color: var(--muted); font-size: 13.5px;">
+        <li><b>Prompting best practices</b> (canonical) — <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices" target="_blank" rel="noopener">.../prompt-engineering/claude-prompting-best-practices</a></li>
+        <li><b>Prompt engineering overview</b> — <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview" target="_blank" rel="noopener">.../prompt-engineering/overview</a></li>
+        <li><b>Adaptive thinking</b> — <a href="https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking" target="_blank" rel="noopener">.../build-with-claude/adaptive-thinking</a></li>
+        <li><b>Effort parameter</b> — <a href="https://platform.claude.com/docs/en/build-with-claude/effort" target="_blank" rel="noopener">.../build-with-claude/effort</a></li>
+        <li><b>Structured outputs</b> — <a href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs" target="_blank" rel="noopener">.../build-with-claude/structured-outputs</a></li>
+        <li><b>Define success criteria &amp; build evaluations</b> — <a href="https://platform.claude.com/docs/en/test-and-evaluate/develop-tests" target="_blank" rel="noopener">.../test-and-evaluate/develop-tests</a></li>
+        <li><b>Migration guide (4.6 → 4.7)</b> — <a href="https://platform.claude.com/docs/en/about-claude/models/migration-guide" target="_blank" rel="noopener">.../about-claude/models/migration-guide</a></li>
+        <li><b>Interactive tutorial</b> — <a href="https://github.com/anthropics/prompt-eng-interactive-tutorial" target="_blank" rel="noopener">github.com/anthropics/prompt-eng-interactive-tutorial</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      Built for personal study. All quoted text comes from the linked official Anthropic documentation pages.
+      Today's date: <span class="mono">2026-05-25</span>.
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabs = btn.parentElement.querySelectorAll('.tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      const container = btn.parentElement.parentElement;
+      container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      container.querySelector('#' + id).classList.add('active');
+    });
+  });
+
+  // Active link on scroll
+  const links = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function setActive() {
+    const y = window.scrollY + 80;
+    let curr = sections[0];
+    for (const s of sections) { if (s.offsetTop <= y) curr = s; }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + curr.id));
+  }
+  window.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+
+  // Smooth scroll
+  links.forEach(a => a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }));
+</script>
+</body>
+</html>

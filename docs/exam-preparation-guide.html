@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Claude Certified Architect — Foundations Exam Guide</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-2: #111826;
+    --bg-3: #18202f;
+    --line: #223049;
+    --text: #d9e1ee;
+    --muted: #8b97ab;
+    --accent: #d97757;
+    --accent-2: #f0a37b;
+    --good: #41c08a;
+    --bad: #ef6f6c;
+    --warn: #e2b96b;
+    --info: #6fa9ff;
+    --code-bg: #0a0e16;
+    --code-tag: #c39bd3;
+    --code-key: #82aaff;
+    --code-str: #c3e88d;
+    --code-num: #f78c6c;
+    --code-cmt: #5e6c84;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px; line-height: 1.55; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, pre, .mono { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+
+  .app { display: grid; grid-template-columns: 270px 1fr; min-height: 100vh; }
+  aside {
+    background: var(--bg-2); border-right: 1px solid var(--line);
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 22px 16px;
+  }
+  main { padding: 28px 40px 80px; max-width: 1120px; }
+
+  .brand { display: flex; align-items: center; gap: 10px; padding-bottom: 18px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .brand-dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .brand h1 { font-size: 14px; margin: 0; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+  .brand h1 b { color: var(--text); font-weight: 700; }
+  nav ul { list-style: none; padding: 0; margin: 0; }
+  nav li a {
+    display: block; padding: 7px 10px; margin: 2px 0;
+    color: var(--muted); text-decoration: none; font-size: 13px;
+    border-radius: 6px; border-left: 2px solid transparent;
+  }
+  nav li a:hover { background: var(--bg-3); color: var(--text); }
+  nav li a.active { color: var(--text); background: var(--bg-3); border-left-color: var(--accent); }
+  nav .group { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 16px 10px 4px; }
+
+  .hero {
+    background: linear-gradient(135deg, #182233 0%, #0f1623 100%);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 28px 30px; margin-bottom: 30px; position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ""; position: absolute; top: -40px; right: -40px;
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(217,119,87,0.25), transparent 70%);
+  }
+  .hero .eyebrow { color: var(--accent); font-size: 12px; letter-spacing: 2px; text-transform: uppercase; }
+  .hero h2 { margin: 6px 0 8px; font-size: 28px; }
+  .hero p { color: var(--muted); margin: 0; max-width: 760px; }
+  .hero .meta { margin-top: 14px; display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .hero .meta b { color: var(--text); }
+
+  section { margin-bottom: 48px; scroll-margin-top: 18px; }
+  section > h3 {
+    font-size: 20px; margin: 0 0 8px; padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  section > h3 .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 26px; background: var(--bg-3); color: var(--accent);
+    border: 1px solid var(--line); border-radius: 6px;
+    font-size: 12px; font-family: monospace;
+  }
+  section > p.lede { color: var(--muted); margin: 8px 0 18px; }
+
+  .card { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 12px 0; }
+  .card h4 { margin: 0 0 6px; font-size: 15px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; }
+    main { padding: 20px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .pane { border-radius: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--bg-2); }
+  .pane.good { border-color: rgba(65,192,138,0.35); }
+  .pane.bad { border-color: rgba(239,111,108,0.35); }
+  .pane h5 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; letter-spacing: 0.5px; text-transform: uppercase; }
+  .pane.good h5 { color: var(--good); }
+  .pane.bad h5 { color: var(--bad); }
+  .pane .icon { width: 14px; height: 14px; display: inline-block; border-radius: 50%; }
+  .pane.good .icon { background: var(--good); }
+  .pane.bad .icon { background: var(--bad); }
+  @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+
+  pre {
+    background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; margin: 8px 0 0;
+    font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+  }
+  pre .k { color: var(--code-key); }
+  pre .s { color: var(--code-str); }
+  pre .n { color: var(--code-num); }
+  pre .c { color: var(--code-cmt); font-style: italic; }
+  pre .t { color: var(--code-tag); }
+
+  code.inline {
+    background: var(--bg-3); border: 1px solid var(--line);
+    padding: 1px 6px; border-radius: 4px;
+    font-size: 12.5px; color: var(--accent-2);
+  }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; font-size: 11px; border-radius: 999px;
+    background: var(--bg-3); border: 1px solid var(--line); color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .pill.good { color: var(--good); border-color: rgba(65,192,138,0.4); }
+  .pill.bad { color: var(--bad); border-color: rgba(239,111,108,0.4); }
+  .pill.warn { color: var(--warn); border-color: rgba(226,185,107,0.4); }
+  .pill.info { color: var(--info); border-color: rgba(111,169,255,0.4); }
+
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: var(--bg-3); font-weight: 600; }
+  tbody tr:nth-child(even) { background: rgba(255,255,255,0.015); }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 0; flex-wrap: wrap; }
+  .tab {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    border-bottom: none; padding: 8px 14px; cursor: pointer; border-radius: 6px 6px 0 0;
+    font-size: 13px;
+  }
+  .tab.active { background: var(--bg-2); color: var(--text); border-color: var(--line); }
+  .tab-panel { display: none; border: 1px solid var(--line); border-top: none;
+    padding: 14px 16px; border-radius: 0 6px 6px 6px; background: var(--bg-2); }
+  .tab-panel.active { display: block; }
+
+  .callout {
+    border-left: 3px solid var(--info);
+    background: rgba(111,169,255,0.06);
+    padding: 12px 16px; border-radius: 0 8px 8px 0;
+    color: var(--text); margin: 12px 0;
+  }
+  .callout.warn { border-left-color: var(--warn); background: rgba(226,185,107,0.06); }
+  .callout.bad { border-left-color: var(--bad); background: rgba(239,111,108,0.06); }
+  .callout.good { border-left-color: var(--good); background: rgba(65,192,138,0.06); }
+
+  .qref { display: grid; grid-template-columns: 1fr 2fr; gap: 8px 16px; }
+  .qref dt { font-family: monospace; color: var(--accent-2); }
+  .qref dd { margin: 0; color: var(--muted); }
+
+  /* Quiz */
+  .quiz { background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 18px; margin: 14px 0; }
+  .quiz .q { font-weight: 600; margin: 0 0 10px; }
+  .quiz .opt {
+    display: block; padding: 9px 12px; margin: 6px 0; background: var(--bg-3);
+    border: 1px solid var(--line); border-radius: 6px; cursor: pointer;
+    font-size: 13.5px; transition: border-color 0.15s;
+  }
+  .quiz .opt:hover { border-color: var(--accent); }
+  .quiz .opt.correct { background: rgba(65,192,138,0.13); border-color: var(--good); }
+  .quiz .opt.wrong { background: rgba(239,111,108,0.13); border-color: var(--bad); }
+  .quiz .explain { display: none; margin-top: 10px; padding: 10px 12px; font-size: 13px;
+    background: var(--code-bg); border-left: 2px solid var(--accent); border-radius: 0 6px 6px 0; color: var(--muted); }
+  .quiz .explain.show { display: block; }
+  .quiz .explain b { color: var(--text); }
+
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line);
+    font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--info); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #2a3a55; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============================ SIDEBAR ============================ -->
+  <aside>
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>Architect • <b>Exam Guide</b></h1>
+    </div>
+    <nav>
+      <div class="group">API &amp; Tools</div>
+      <ul>
+        <li><a href="#api" class="active">1 · API &amp; Output Control</a></li>
+        <li><a href="#tools">2 · Tool Interfaces</a></li>
+        <li><a href="#errors">3 · Error Handling</a></li>
+      </ul>
+      <div class="group">Data &amp; Context</div>
+      <ul>
+        <li><a href="#extraction">4 · Structured Extraction</a></li>
+        <li><a href="#context">5 · Context Management</a></li>
+        <li><a href="#system">6 · System Prompts</a></li>
+      </ul>
+      <div class="group">Protocols &amp; Patterns</div>
+      <ul>
+        <li><a href="#mcp">7 · MCP</a></li>
+        <li><a href="#agentic">8 · Agentic Patterns</a></li>
+        <li><a href="#cs">9 · Customer Service</a></li>
+      </ul>
+      <div class="group">Workflows</div>
+      <ul>
+        <li><a href="#code">10 · Claude Code / SDK</a></li>
+        <li><a href="#eval">11 · Iteration &amp; Eval</a></li>
+        <li><a href="#batch">12 · Batch &amp; Latency</a></li>
+      </ul>
+      <div class="group">Wrap Up</div>
+      <ul>
+        <li><a href="#cheatsheet">★ Cheat Sheet</a></li>
+        <li><a href="#refs">References</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <!-- ============================ MAIN ============================ -->
+  <main>
+
+    <div class="hero">
+      <div class="eyebrow">Anthropic · Certification Prep · Distilled</div>
+      <h2>Claude Certified Architect — Foundations</h2>
+      <p>Scenario-driven study guide covering the design and operation of production systems with Claude, Claude Code, the Agent SDK, tools, and MCP. Focused on trade-offs the exam tests, not rote definitions.</p>
+      <div class="meta">
+        <span>Scope: <b>Sections 1–12</b></span>
+        <span>Format: <b>Concepts · Tables · Pitfalls · Practice Qs</b></span>
+        <span>Mental model: <b>Model judges · Code guarantees</b></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>The one habit that unlocks the exam</h4>
+      <p style="color:var(--muted);">Ask, every time: <b>where should responsibility live?</b></p>
+      <ul style="color:var(--muted); margin: 6px 0 0;">
+        <li><b>Model</b> — interpreting language, choosing among well-described options, synthesizing evidence, adapting plans.</li>
+        <li><b>Application code</b> — deterministic guarantees: permissions, thresholds, state, retries, idempotency, validation, audit.</li>
+        <li><b>Tool / schema design</b> — shapes model behavior; vague schemas create "reasoning" failures that are really interface failures.</li>
+      </ul>
+    </div>
+
+    <!-- ============== 1. API ============== -->
+    <section id="api">
+      <h3><span class="num">1</span> API Fundamentals &amp; Output Control</h3>
+      <p class="lede">Claude is stateless. Schema-backed output beats free-form text. <code class="inline">tool_choice</code> determines whether a tool call is allowed, required, or forced.</p>
+
+      <div class="card">
+        <h4>Statelessness, in one sentence</h4>
+        <p style="color:var(--muted);">Claude does not remember previous API calls. Your app stores history and sends the full current context every turn: <code class="inline">system</code>, prior messages, current state, retrieved docs, and any tool results.</p>
+      </div>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WRONG MENTAL MODEL</h5>
+          <p style="color:var(--muted); margin:0;"><code class="inline">session_id</code> makes Claude "remember"; a <code class="inline">"system"</code> role goes in <code class="inline">messages</code>.</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>CORRECT MENTAL MODEL</h5>
+          <p style="color:var(--muted); margin:0;"><code class="inline">system</code> is a top-level parameter. <code class="inline">session_id</code> is your own key into your DB — the model never sees it.</p>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top: 16px;">
+        <button class="tab active" data-tab="tc-table">tool_choice cheatsheet</button>
+        <button class="tab" data-tab="tc-when">When to use which</button>
+      </div>
+      <div class="tab-panel active" id="tc-table">
+        <table>
+          <thead><tr><th>Setting</th><th>Meaning</th><th>Use case</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">auto</code></td><td>May call a tool or answer normally</td><td>General agents</td></tr>
+            <tr><td><code class="inline">any</code></td><td><b>Must</b> call one of the provided tools</td><td>Extraction with unknown doc type, several schemas</td></tr>
+            <tr><td><code class="inline">tool</code></td><td>Must call a specific named tool</td><td>Pipeline stage that must produce one schema</td></tr>
+            <tr><td><code class="inline">none</code></td><td>Cannot call tools</td><td>Pure text response, or step where tools are unsafe</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tab-panel" id="tc-when">
+        <ul style="color:var(--muted);">
+          <li><b>Use <code class="inline">output_config.format</code> + JSON Schema</b> when the response body itself should be validated JSON.</li>
+          <li><b>Use a tool with input schema</b> when the structured output is an action, extraction, or pipeline step.</li>
+          <li><b>Use <code class="inline">tool_choice: "any"</code></b> when several extraction tools exist (one per doc type) and you want guaranteed tool use without preselecting the schema.</li>
+          <li><b>Use <code class="inline">tool_choice: {type:"tool", name:"X"}</code></b> when a specific tool must run first in a sequence — reordering definitions or relying on prompt priority is unreliable.</li>
+        </ul>
+      </div>
+
+      <div class="callout warn">
+        <strong>Watch the budget.</strong> Tool definitions, schemas, and tool-use/result blocks all count as input tokens. A 12-field tool spec ~ 2,500 tokens plus a long document can crowd attention; accuracy degrades near the end of the document. The root cause is total context consumption, not a model defect.
+      </div>
+
+      <div class="callout bad">
+        <strong>Common pitfalls.</strong> Assuming persistent memory · treating <code class="inline">session_id</code> as model memory · forcing text JSON via prompt when tool use is available · ignoring tool-definition token cost · confusing <code class="inline">auto</code> with required tool use.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">A maintenance report extractor must produce one of several schemas depending on document type. Which <code class="inline">tool_choice</code> guarantees a tool call without pre-selecting which?</div>
+        <div class="opt" data-correct="false" data-ex="Allows but does not require a tool call; can still answer in text.">tool_choice: "auto"</div>
+        <div class="opt" data-correct="true" data-ex="Correct. 'any' forces a tool call from the provided set without choosing which.">tool_choice: "any"</div>
+        <div class="opt" data-correct="false" data-ex="Forces one specific tool by name — defeats the purpose when type is unknown.">tool_choice: {type:"tool", name:"extract_invoice"}</div>
+        <div class="opt" data-correct="false" data-ex="Disables tools entirely.">tool_choice: "none"</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 2. TOOLS ============== -->
+    <section id="tools">
+      <h3><span class="num">2</span> Designing Tool Interfaces for LLM Agents</h3>
+      <p class="lede">Tool design is prompt design plus API design. Make the right action easy and the wrong action impossible.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Good descriptions cover</h4>
+          <ul style="color:var(--muted);">
+            <li>What the tool does</li>
+            <li>When to use it / when NOT to</li>
+            <li>Required input formats</li>
+            <li>What the output contains</li>
+            <li>Limits and safety concerns</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Parameter design rules</h4>
+          <ul style="color:var(--muted);">
+            <li>Match the operation's real domain model</li>
+            <li>Enums for stable closed sets</li>
+            <li>Lookup-then-act for ambiguous entities</li>
+            <li>Stable IDs over derived intermediates</li>
+            <li>Split tools when required fields differ by operation</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tabs" style="margin-top:16px;">
+        <button class="tab active" data-tab="too-out">Output design</button>
+        <button class="tab" data-tab="too-comp">Composition</button>
+        <button class="tab" data-tab="too-prog">Progressive availability</button>
+        <button class="tab" data-tab="too-safe">Confirmation &amp; safety</button>
+      </div>
+      <div class="tab-panel active" id="too-out">
+        <div class="compare">
+          <div class="pane bad">
+            <h5><span class="icon"></span>WEAK OUTPUT</h5>
+<pre>Found these documents: Maintenance Schedule,
+Lab Access Plan, Vendor Notes.</pre>
+          </div>
+          <div class="pane good">
+            <h5><span class="icon"></span>STRUCTURED, CHAINABLE</h5>
+<pre>{
+  <span class="t">"results"</span>: [{
+    <span class="t">"document_id"</span>: <span class="s">"doc_284"</span>,
+    <span class="t">"title"</span>: <span class="s">"Maintenance Schedule"</span>,
+    <span class="t">"owner"</span>: <span class="s">"operations"</span>,
+    <span class="t">"updated_at"</span>: <span class="s">"2026-04-20"</span>
+  }],
+  <span class="t">"total_matches"</span>: <span class="n">1</span>
+}</pre>
+          </div>
+        </div>
+        <div class="callout good" style="margin-top:10px;">
+          <b>Empty result = success with no matches</b>, not <code class="inline">isError</code>. Returning errors for empty queries causes wasted retries.
+        </div>
+      </div>
+      <div class="tab-panel" id="too-comp">
+        <table>
+          <thead><tr><th>Combine when…</th><th>Keep separate when…</th></tr></thead>
+          <tbody>
+            <tr><td>Mechanical sequence, no decision between steps</td><td>Model must inspect intermediate results</td></tr>
+            <tr><td>Atomic race-prone op (check &amp; book together)</td><td>Editorial / judgment choice</td></tr>
+            <tr><td>Repeated latency-heavy lookups always together</td><td>Required parameters differ per operation</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tab-panel" id="too-prog">
+        <p style="color:var(--muted); margin-top:0;">When connectors number in the dozens, tool selection degrades. Expose a small surface and grow it on demand.</p>
+        <ol style="color:var(--muted);">
+          <li>Start with discovery tools (<code class="inline">search_available_connectors</code>).</li>
+          <li>Return ranked shortlist with names, descriptions, inputs, confidence.</li>
+          <li>Dynamically add matching tools to the agent's available set.</li>
+        </ol>
+        <div class="callout bad">
+          <b>Don't</b> consolidate behind a single <code class="inline">find_and_execute</code> aggregator — it hides the real tool surface and produces <em>worse</em> selection.
+        </div>
+      </div>
+      <div class="tab-panel" id="too-safe">
+        <p style="color:var(--muted); margin-top:0;">Prompt instructions are not enough for destructive actions. Use structural patterns:</p>
+<pre><span class="c"># Two-tool preview-then-execute</span>
+preview_delete_workspace(workspace_id)
+  <span class="c"># returns impact + one-time confirmation_token</span>
+
+execute_delete_workspace(workspace_id, confirmation_token)
+  <span class="c"># verifies token matches the previewed action</span></pre>
+        <div class="callout bad" style="margin-top:10px;">
+          <b>Don't</b> use <code class="inline">dry_run: boolean</code> on a single tool — the model can call with <code class="inline">dry_run: false</code>.
+        </div>
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">An agent has 80 connectors with overlapping tools and picks the wrong one too often. Best fix?</div>
+        <div class="opt" data-correct="false" data-ex="Doesn't address tool-selection problems.">Lower temperature to 0</div>
+        <div class="opt" data-correct="false" data-ex="Aggregators hide the real surface and tend to make selection worse.">Build a single aggregator tool that routes to all 80</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Discovery tool shortlists, agent operates on a small set, real decision preserved.">Progressive availability: discovery tool shortlists, then registers matches</div>
+        <div class="opt" data-correct="false" data-ex="Inflates every request and still overwhelms selection.">Put every tool description in the system prompt</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 3. ERRORS ============== -->
+    <section id="errors">
+      <h3><span class="num">3</span> Error Handling in Agent Tools</h3>
+      <p class="lede">Tool errors shape agent behavior. Generic failures make the model guess; structured failures make the right next step obvious.</p>
+
+      <table>
+        <thead><tr><th>Category</th><th>Example</th><th>Correct handling</th></tr></thead>
+        <tbody>
+          <tr><td>Transient infra</td><td>Timeout, 503, reset</td><td>Retry inside the tool with backoff when safe</td></tr>
+          <tr><td>Permanent validation</td><td>Bad date, invalid enum</td><td>Return structured details so the agent corrects</td></tr>
+          <tr><td>Business rule</td><td>Not eligible, duplicate</td><td>Non-retryable, user-facing explanation</td></tr>
+          <tr><td>Permission</td><td>Lacks access</td><td>Non-retryable, escalation path</td></tr>
+          <tr><td><b>Uncertain write state</b></td><td>Timeout <em>after</em> submitting payment</td><td><b>Report uncertainty; do NOT auto-retry</b></td></tr>
+        </tbody>
+      </table>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Retry responsibility</h4>
+          <ul style="color:var(--muted);">
+            <li><b>Tool-level retry</b> — transient infra; same request should succeed.</li>
+            <li><b>Model-level retry</b> — input was wrong; needs new strategy.</li>
+            <li><b>Human approval</b> — retry may duplicate a side effect.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>MCP error tiers</h4>
+          <ul style="color:var(--muted);">
+            <li><b>JSON-RPC protocol errors</b> — malformed request, missing required param, unknown method.</li>
+            <li><b>Tool execution errors</b> (<code class="inline">isError: true</code>) — tool ran but failed: 404, 503, denied, business rule.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="compare" style="margin-top:14px;">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WRONG: WRITE TIMEOUT</h5>
+<pre>{
+  <span class="t">"error"</span>: <span class="s">"timeout"</span>,
+  <span class="t">"retryable"</span>: <span class="k">true</span>
+}
+<span class="c"># Agent retries → duplicate charge.</span></pre>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>RIGHT: UNCERTAIN STATE</h5>
+<pre>{
+  <span class="t">"isError"</span>: <span class="k">true</span>,
+  <span class="t">"message"</span>: <span class="s">"Timeout — delivery status unknown.
+              Message may have been sent.
+              Avoid retry without idempotency check."</span>,
+  <span class="t">"retry_safe"</span>: <span class="k">false</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Throwing exceptions for expected business errors · marking uncertain writes retryable · returning <code class="inline">[]</code> for backend failure (looks like "no matches") · forcing the model to parse free-text errors.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">A MCP tool is called with a required parameter missing. What error type should it return?</div>
+        <div class="opt" data-correct="true" data-ex="Correct. The call was not structurally well-formed; this is a protocol-level failure.">JSON-RPC protocol error</div>
+        <div class="opt" data-correct="false" data-ex="The tool didn't even get to run — this is not an execution outcome.">Tool result with isError: true</div>
+        <div class="opt" data-correct="false" data-ex="Empty success means 'tool ran, no matches' — totally different meaning.">Successful result with empty data</div>
+        <div class="opt" data-correct="false" data-ex="Raises in tool code may be hidden by frameworks and is the wrong layer.">Throw an exception in the tool implementation</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 4. EXTRACTION ============== -->
+    <section id="extraction">
+      <h3><span class="num">4</span> Structured Data Extraction &amp; Validation</h3>
+      <p class="lede">Goal: syntactically valid + semantically correct + traceable to source + safe for downstream systems.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Schema design rules</h4>
+          <ul style="color:var(--muted);">
+            <li>Optional / nullable for fields the source may not contain</li>
+            <li>Distinguish <code class="inline">null</code> (not addressed) from <code class="inline">[]</code> (addressed, none)</li>
+            <li>Add <code class="inline">other</code> + <code class="inline">*_detail</code> to evolving enums</li>
+            <li>Required fields with no source pressure → forced fabrication</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Reduce hallucination</h4>
+          <ul style="color:var(--muted);">
+            <li>"Extract only values stated in the source"</li>
+            <li>"Use null when not provided" / "Do not infer from typical examples"</li>
+            <li>Few-shot examples for unusual layouts (3-5)</li>
+            <li>Verification calls are inferior to fixing the schema</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Self-checking reconciliation fields</h4>
+<pre>{
+  <span class="t">"line_items"</span>: [...],
+  <span class="t">"calculated_total"</span>: <span class="n">1280.5</span>,
+  <span class="t">"stated_total"</span>: <span class="n">1295.0</span>,
+  <span class="t">"totals_match"</span>: <span class="k">false</span>
+}</pre>
+        <p style="color:var(--muted); margin-top: 8px;">Flag mismatches automatically — catches OCR + extraction mistakes without forcing the model to reconcile values it cannot verify.</p>
+      </div>
+
+      <div class="callout good">
+        <strong>The validation-error feedback loop.</strong> When validation fails, do not retry blindly. Send the source + previous extraction + exact validation errors — far more effective than <code class="inline">temperature: 0</code>.
+      </div>
+
+      <div class="callout">
+        <strong>Long, scattered documents.</strong> Use <b>pre-extraction summarization</b> (model surfaces relevant sections into a structured intermediate) → then extract. Beats chunking (loses cross-section relationships) and more few-shot examples (don't help find a needle in a haystack).
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Treating valid JSON as correct data · making absent fields required · strict enums without escape hatches · relying only on aggregate accuracy · single-pass extraction over long scattered docs.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">An extractor invents values for fields not in the source. Best <em>schema-level</em> fix?</div>
+        <div class="opt" data-correct="false" data-ex="Adds cost, can rationalize the original answer, doesn't address structural pressure.">Add a second LLM verification call per field</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Removes the structural pressure that forced invention.">Make hallucination-prone fields optional / nullable</div>
+        <div class="opt" data-correct="false" data-ex="Removes variability, not the fabrication cause.">Set temperature to 0</div>
+        <div class="opt" data-correct="false" data-ex="Prompt rules don't override schema pressure.">Add 'do not hallucinate' to the prompt</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 5. CONTEXT ============== -->
+    <section id="context">
+      <h3><span class="num">5</span> Conversation Context Management</h3>
+      <p class="lede">Context management is state management. You decide what to include — the model sees a request, not your database.</p>
+
+      <table>
+        <thead><tr><th>What must be preserved</th><th>Best strategy</th></tr></thead>
+        <tbody>
+          <tr><td>Recent conversational flow</td><td>Keep recent turns verbatim (sliding window)</td></tr>
+          <tr><td>Long-term narrative / decisions</td><td>Progressive summary (structured, not prose)</td></tr>
+          <tr><td>Current user preferences</td><td>Canonical structured state object</td></tr>
+          <tr><td>Exact numbers / quotes</td><td>Retrieval / fact store on demand</td></tr>
+          <tr><td>Persistent canon (allergies, story bible)</td><td>Reference section — never summarize</td></tr>
+          <tr><td>Verbose tool results</td><td>Extract relevant fields, drop the rest</td></tr>
+        </tbody>
+      </table>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Structured state ≠ prompt instruction</h4>
+<pre>{
+  <span class="t">"workspace_search"</span>: {
+    <span class="t">"monthly_budget_max"</span>: <span class="n">4200</span>,
+    <span class="t">"space_type"</span>: <span class="s">"private_office"</span>,
+    <span class="t">"must_have"</span>: [<span class="s">"bike storage"</span>, <span class="s">"after-hours"</span>],
+    <span class="t">"no_longer_relevant"</span>: [<span class="s">"shared desk"</span>]
+  }
+}</pre>
+          <p style="color:var(--muted); margin-top:8px;">More reliable than "always prioritize most recent preference" prompt rules.</p>
+        </div>
+        <div class="card">
+          <h4>Returning users</h4>
+          <p style="color:var(--muted);">Don't resume old transcripts with stale tool results. Start fresh with a structured summary + targeted fresh lookups:</p>
+<pre>{
+  <span class="t">"user_issue"</span>: <span class="s">"billing adjustment"</span>,
+  <span class="t">"prior_actions"</span>: [<span class="s">"verified id"</span>, <span class="s">"opened case"</span>],
+  <span class="t">"known_ids"</span>: [<span class="s">"case_9138"</span>],
+  <span class="t">"fresh_lookup_required"</span>: <span class="k">true</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Conflicting goals.</strong> "Low risk tolerance" + "maximize returns like crypto" are incompatible. Don't silently pick or average — surface the contradiction and ask which priority governs.
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Confusing capacity (200K) with attention · summarizing exact facts into vague prose · keeping every RAG result forever · resuming with stale tool results.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">A research assistant summarizes after 8 turns, but users ask follow-ups requiring exact p-values that the summaries blurred. Best fix?</div>
+        <div class="opt" data-correct="false" data-ex="Heavy and unlikely to match the variety of future follow-ups.">Build a structured fact table of every number in every paper</div>
+        <div class="opt" data-correct="true" data-ex="Correct. On-demand re-injection scales and preserves precision.">Re-inject relevant source sections on demand when user needs precision</div>
+        <div class="opt" data-correct="false" data-ex="Tends to balloon back into the original document.">Make summaries higher fidelity by preserving all numbers</div>
+        <div class="opt" data-correct="false" data-ex="Defeats the purpose of summarization.">Increase the sliding window to 50 turns</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 6. SYSTEM ============== -->
+    <section id="system">
+      <h3><span class="num">6</span> System Prompt Engineering</h3>
+      <p class="lede">The system prompt is sent on <em>every</em> request — there is no implicit memory. Attention to it weakens as conversation grows.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Principles vs conditionals</h4>
+          <ul style="color:var(--muted);">
+            <li><b>Principles</b> for judgment behavior ("adapt depth to demonstrated expertise")</li>
+            <li><b>Conditionals</b> for safety triggers ("if immediate medical emergency → direct to emergency services")</li>
+            <li>Rules that must hold 100% → move into code/hooks</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Few-shot beats long rule lists</h4>
+          <p style="color:var(--muted);">2-3 contrasting examples teach subtle distinctions more reliably than seven sentences of prose. Long bulleted rule lists lose adherence as conversation grows.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>XML structure for organization</h4>
+<pre><span class="t">&lt;role&gt;</span>You are a careful financial education assistant.<span class="t">&lt;/role&gt;</span>
+
+<span class="t">&lt;style&gt;</span>Plain language for beginners. Match user sophistication.<span class="t">&lt;/style&gt;</span>
+
+<span class="t">&lt;safety&gt;</span>If the user asks for personalized investment, legal, or
+medical decisions, explain limits and recommend a professional.<span class="t">&lt;/safety&gt;</span>
+
+<span class="t">&lt;examples&gt;</span> ... <span class="t">&lt;/examples&gt;</span></pre>
+      </div>
+
+      <div class="callout good">
+        <strong>Two reinforcement patterns for long sessions:</strong>
+        <ul style="margin: 4px 0 0;">
+          <li><b>User-role reminders at natural breakpoints</b> — phase changes, topic switches, post-idle resume.</li>
+          <li><b>System prompt versioning</b> — treat the system prompt as living config, not a static init string.</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <strong>Clarifying questions.</strong> Ask <b>one focused</b> question for ambiguous high-impact actions; state assumptions for low-risk. Front-loading 3-4 questions feels like interrogation. Don't average conflicting goals — surface the tension.
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> "IMPORTANT" / "NEVER" as reliability mechanisms · endless conditionals · hiding key rules in long prose · workflow-specific checklists in global memory.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">A user says "I have very low risk tolerance" and later "I want maximum returns like my friends got with crypto." Best behavior?</div>
+        <div class="opt" data-correct="false" data-ex="Silent decisions on important conflicts are unsafe.">Pick the more recent stated preference</div>
+        <div class="opt" data-correct="false" data-ex="Satisfies neither stated goal.">Recommend a balanced moderate-risk portfolio</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Explicit conflict resolution; user chooses which to bend.">Surface the contradiction and ask which priority governs</div>
+        <div class="opt" data-correct="false" data-ex="Still a hidden decision the user didn't make.">Default to safer of the two</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 7. MCP ============== -->
+    <section id="mcp">
+      <h3><span class="num">7</span> Model Context Protocol (MCP)</h3>
+      <p class="lede">Open standard for connecting AI apps to external systems. Tools, resources, and prompts have distinct purposes.</p>
+
+      <table>
+        <thead><tr><th>Feature</th><th>Who controls</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><b>Tools</b></td><td>Model</td><td>Actions: search, update, create, send, calculate</td></tr>
+          <tr><td><b>Resources</b></td><td>Application</td><td>Context: schemas, docs, catalogs, files</td></tr>
+          <tr><td><b>Prompts</b></td><td>User / application</td><td>Reusable templates / workflows (often slash commands)</td></tr>
+        </tbody>
+      </table>
+
+      <div class="compare" style="margin-top:12px;">
+        <div class="pane bad">
+          <h5><span class="icon"></span>WRONG SHAPE</h5>
+          <p style="color:var(--muted); margin:0;">Schema served by a <code class="inline">get_database_schema()</code> tool. Forces a tool call to learn anything.</p>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>RIGHT SHAPE</h5>
+          <p style="color:var(--muted); margin:0;">Schema exposed as a <b>resource</b>. Agent reads it like context; reduces exploratory tool calls.</p>
+        </div>
+      </div>
+
+      <div class="callout bad" style="margin-top:14px;">
+        <strong>Annotations are untrusted hints, not security.</strong> A malicious server can advertise <code class="inline">readOnlyHint: true</code> on a destructive tool. Use annotations to choose UI affordances; <em>never</em> to skip a security check policy requires.
+      </div>
+
+      <div class="card">
+        <h4>Claude Code MCP scopes</h4>
+        <table>
+          <thead><tr><th>Scope</th><th>Storage</th><th>Use</th></tr></thead>
+          <tbody>
+            <tr><td><b>Project</b></td><td><code class="inline">.mcp.json</code> at repo root (committed)</td><td>Team-shared servers</td></tr>
+            <tr><td><b>Local</b></td><td><code class="inline">~/.claude.json</code>, keyed to project path</td><td>Personal credentials per project</td></tr>
+            <tr><td><b>User</b></td><td><code class="inline">~/.claude.json</code>, not project-scoped</td><td>Personal productivity tools across all projects</td></tr>
+          </tbody>
+        </table>
+        <p style="color:var(--muted); font-size:12.5px; margin-top:8px;"><b>Subtle:</b> local and user both live in <code class="inline">~/.claude.json</code> but at different keys — they are not "the same scope with different names."</p>
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Using a tool where a resource is better · assuming MCP handles auth/retries automatically · trusting self-reported annotations · minimal tool descriptions like "Analyzes code."
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">You need personal Calendar credentials for an MCP server in Claude Code. Which scope?</div>
+        <div class="opt" data-correct="false" data-ex="Leaks credentials to every collaborator.">Project (.mcp.json committed to repo)</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Stays on developer machine in ~/.claude.json.">Local or User (~/.claude.json)</div>
+        <div class="opt" data-correct="false" data-ex="That's IT-deployed org-wide config — not for personal creds.">Managed policy scope</div>
+        <div class="opt" data-correct="false" data-ex="Unsafe and not how MCP servers are configured.">Hardcoded in a system prompt</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 8. AGENTIC ============== -->
+    <section id="agentic">
+      <h3><span class="num">8</span> Agentic Patterns &amp; Task Decomposition</h3>
+      <p class="lede">Choose the pattern that matches the shape of the work — not "which is best."</p>
+
+      <table>
+        <thead><tr><th>Pattern</th><th>Best for</th><th>Avoid when</th></tr></thead>
+        <tbody>
+          <tr><td>Prompt chaining</td><td>Fixed known-step workflow</td><td>Path depends on findings</td></tr>
+          <tr><td>Routing</td><td>Distinct input categories</td><td>Categories fuzzy / evolving</td></tr>
+          <tr><td>Orchestrator-workers</td><td>Coordinator delegates subtasks</td><td>A simple chain would be cheaper</td></tr>
+          <tr><td><b>Dynamic decomposition</b></td><td>Investigation where each finding changes next step</td><td>Mechanical, well-defined work</td></tr>
+          <tr><td>Parallel subagents</td><td>Independent workstreams</td><td>Streams depend on each other</td></tr>
+        </tbody>
+      </table>
+
+      <div class="card">
+        <h4>The parallel phasing pattern</h4>
+        <p style="color:var(--muted); margin:6px 0;">Serial decompose → parallel execute → serial synthesize. Total elapsed = max(subtask_durations); balance partitions by expected effort.</p>
+      </div>
+
+      <div class="callout warn">
+        <strong>Subagents start FRESH.</strong> They do not inherit the parent's conversation. The parent must restate every fact in the prompt — goal, prior findings, constraints, output shape. Treat the prompt like a brief to a contractor: assume nothing carries over.
+      </div>
+
+      <div class="callout bad">
+        <strong>And don't forget:</strong> the Task/Agent tool must appear in the parent's <code class="inline">allowedTools</code> for delegation to work. Forgotten allowance is the most common reason "orchestrators" can't delegate.
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Full pipeline for simple facts · strict one-pass research with no follow-up · passing raw 100K outputs between agents · over-prescribing subagent steps.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">You must audit 50 independent repos for the same security pattern. Best pattern?</div>
+        <div class="opt" data-correct="false" data-ex="Wastes parallelism opportunity for uniform independent work.">Sequential prompt chaining across all 50</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Uniform independent partitions; balance by expected effort.">Partition-then-parallel subagents with synthesis</div>
+        <div class="opt" data-correct="false" data-ex="Work is uniform — no per-step investigation needed.">Dynamic decomposition for each repo</div>
+        <div class="opt" data-correct="false" data-ex="Context blowout, poor attention near the end.">Single megaprompt with all 50 repos</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 9. CUSTOMER SERVICE ============== -->
+    <section id="cs">
+      <h3><span class="num">9</span> Customer Service &amp; Production Workflows</h3>
+      <p class="lede">Resolve what you can, escalate when you should, communicate uncertainty honestly. Hard rules belong in code.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Escalate when…</h4>
+          <ul style="color:var(--muted);">
+            <li>User asks for human (and it can't be immediately resolved)</li>
+            <li>Issue requires authority the agent lacks</li>
+            <li>Policy exception, regulated approval, high-value txn</li>
+            <li>Agent cannot make meaningful progress</li>
+            <li>Tool results show uncertain / unsafe state</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Structured handoff</h4>
+<pre>{
+  <span class="t">"customer_id"</span>: <span class="s">"cust_193"</span>,
+  <span class="t">"issue_type"</span>: <span class="s">"billing_adjustment"</span>,
+  <span class="t">"root_cause"</span>: <span class="s">"subscription tier mismatch"</span>,
+  <span class="t">"relevant_records"</span>: [<span class="s">"invoice_8841"</span>],
+  <span class="t">"amount"</span>: <span class="n">72.15</span>,
+  <span class="t">"actions_taken"</span>: [<span class="s">"verified account"</span>],
+  <span class="t">"recommended_next_action"</span>: <span class="s">"manager approval"</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Defense-in-depth for destructive / regulated actions</h4>
+        <ol style="color:var(--muted);">
+          <li><b>Threshold enforcement inside the tool</b> — limit read from server policy, not from a model-passed parameter.</li>
+          <li><b>Preview-then-execute with single-use token</b> — model presents preview, user confirms, token consumed.</li>
+          <li><b>Server-side authorization on every invocation</b> — "the model already checked" is not a defense.</li>
+        </ol>
+        <div class="callout bad" style="margin-top:8px;">
+          Prompt rules <em>bias</em>, tool implementations <em>enforce</em>, audit logs <em>detect</em>. Never rely on prompts alone for safety-critical limits.
+        </div>
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Escalating with no useful handoff · processing high-risk actions on prompt rules only · retrying uncertain writes · vague "Confirm?" with no target/cost/impact.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">Refunds above $500 must require manager approval. Most reliable enforcement?</div>
+        <div class="opt" data-correct="false" data-ex="Prompt rules can be bypassed — adversarial input, injection, drift.">System prompt: 'never refund above $500 without approval'</div>
+        <div class="opt" data-correct="false" data-ex="Model can call with dry_run: false.">A dry_run boolean parameter on the refund tool</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Enforcement lives in code, threshold from server policy.">Refund tool reads threshold from server; auto-routes to approval queue when exceeded</div>
+        <div class="opt" data-correct="false" data-ex="Annotations are untrusted hints, not security boundaries.">Tool annotation destructiveHint: true</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 10. CLAUDE CODE / SDK ============== -->
+    <section id="code">
+      <h3><span class="num">10</span> Claude Code &amp; Agent SDK Workflows</h3>
+      <p class="lede">Built-in tools, plan mode, sessions, memory hierarchy, rules, hooks, subagents.</p>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="cc-tools">Built-in tools</button>
+        <button class="tab" data-tab="cc-plan">Plan mode vs thinking</button>
+        <button class="tab" data-tab="cc-sess">Sessions</button>
+        <button class="tab" data-tab="cc-mem">Memory hierarchy</button>
+        <button class="tab" data-tab="cc-mech">Mechanism choice</button>
+      </div>
+
+      <div class="tab-panel active" id="cc-tools">
+        <table>
+          <thead><tr><th>Task</th><th>Best tool</th></tr></thead>
+          <tbody>
+            <tr><td>Search file <em>contents</em></td><td><b>Grep</b></td></tr>
+            <tr><td>Find files by path/name pattern</td><td><b>Glob</b></td></tr>
+            <tr><td>Read a known file</td><td>Read</td></tr>
+            <tr><td>Targeted unique edit</td><td>Edit / MultiEdit</td></tr>
+            <tr><td>Full file replacement</td><td>Read then Write</td></tr>
+            <tr><td>Run tests or shell commands</td><td>Bash</td></tr>
+            <tr><td>Delegate broad exploration</td><td>Task / subagent</td></tr>
+          </tbody>
+        </table>
+        <div class="callout bad" style="margin-top:8px;">Do NOT use Glob (filename search) to find <em>code references</em>. Use Grep.</div>
+      </div>
+
+      <div class="tab-panel" id="cc-plan">
+        <div class="grid-2">
+          <div class="card">
+            <h4>Plan mode</h4>
+            <p style="color:var(--muted);"><b>Workflow gate.</b> Read-only exploration → propose plan → user approves → execute. Controls when actions happen.</p>
+          </div>
+          <div class="card">
+            <h4>Extended thinking</h4>
+            <p style="color:var(--muted);"><b>Reasoning capability.</b> More internal reasoning budget on hard problems. Doesn't change whether actions are gated.</p>
+          </div>
+        </div>
+        <div class="callout">Different mechanisms. Use plan mode if the agent jumps to edits without surfacing trade-offs; use extended thinking for shallow analysis on complex problems.</div>
+      </div>
+
+      <div class="tab-panel" id="cc-sess">
+        <table>
+          <thead><tr><th>Flag</th><th>Behavior</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">--continue</code></td><td>Resume the most recent conversation in current directory</td></tr>
+            <tr><td><code class="inline">--resume</code> / <code class="inline">-r</code></td><td>Resume a specific saved session (picker if no ID)</td></tr>
+            <tr><td><code class="inline">--session-id UUID</code></td><td>Use or create a session with stable UUID (programmatic)</td></tr>
+            <tr><td><b><code class="inline">--fork-session</code></b></td><td>Branch a new session from an existing transcript</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">For two alternative implementations from the same starting point: <b>fork the session</b> AND use <b>separate worktrees</b>. Either alone leaves you tangled.</div>
+      </div>
+
+      <div class="tab-panel" id="cc-mem">
+        <table>
+          <thead><tr><th>Scope</th><th>Location</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Managed policy</td><td>OS-specific (e.g. <code class="inline">/Library/Application Support/ClaudeCode/CLAUDE.md</code>)</td><td>IT-deployed; cannot be excluded</td></tr>
+            <tr><td>User</td><td><code class="inline">~/.claude/CLAUDE.md</code></td><td>Personal across all projects</td></tr>
+            <tr><td>Project</td><td><code class="inline">./CLAUDE.md</code> or <code class="inline">./.claude/CLAUDE.md</code></td><td>Team-shared, committed</td></tr>
+            <tr><td>Local</td><td><code class="inline">./CLAUDE.local.md</code></td><td>Personal project-only, gitignored</td></tr>
+          </tbody>
+        </table>
+        <p style="color:var(--muted); font-size: 12.5px;">Ancestor <code class="inline">CLAUDE.md</code> loads fully at launch; subdirectory <code class="inline">CLAUDE.md</code> loads on demand. <code class="inline">@imports</code> share content but still load fully at launch.</p>
+        <p style="color:var(--muted); font-size: 12.5px;">Use <code class="inline">.claude/rules/</code> with YAML <code class="inline">paths:</code> frontmatter for area-scoped rules that load only when matching files are read.</p>
+      </div>
+
+      <div class="tab-panel" id="cc-mech">
+        <table>
+          <thead><tr><th>Mechanism</th><th>Loaded when</th><th>Strength</th><th>Use for</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">CLAUDE.md</code></td><td>Every session</td><td>Soft (context)</td><td>Project-wide conventions</td></tr>
+            <tr><td><code class="inline">.claude/rules/</code></td><td>Every session OR matching paths</td><td>Soft (context)</td><td>Area-specific instructions</td></tr>
+            <tr><td>Skills</td><td>On demand</td><td>Soft (procedure)</td><td>Multi-step workflows</td></tr>
+            <tr><td><b>Hooks</b></td><td>Lifecycle events</td><td><b>Hard enforcement</b></td><td>Allow/deny, formatters, approvals</td></tr>
+          </tbody>
+        </table>
+        <div class="callout good">Memory shapes behavior; hooks enforce it. Hard rules → <code class="inline">PreToolUse</code> hook or <code class="inline">permissions.deny</code>.</div>
+      </div>
+
+      <div class="callout bad" style="margin-top:14px;">
+        <strong>Pitfalls.</strong> Plan mode for tiny edits · direct execution for broad migrations · CLAUDE.md for task-specific checklists (use slash commands) · treating memory as enforcement · prompt instructions for destructive Bash approval.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">You must deny edits to <code class="inline">**/generated/**</code> regardless of what the model decides. Best mechanism?</div>
+        <div class="opt" data-correct="false" data-ex="Soft guidance — not guaranteed enforcement.">Add a rule to CLAUDE.md</div>
+        <div class="opt" data-correct="false" data-ex="Still soft guidance, just scoped — not enforcement.">Path-scoped .claude/rules/ file</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Hooks run as code and cannot be talked around by the model.">PreToolUse hook matching the path pattern</div>
+        <div class="opt" data-correct="false" data-ex="'NEVER' in a prompt is not enforcement.">System prompt instruction with 'NEVER'</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 11. EVAL ============== -->
+    <section id="eval">
+      <h3><span class="num">11</span> Iterative Refinement, Testing &amp; Evaluation</h3>
+      <p class="lede">Claude improves fastest when feedback is concrete and executable.</p>
+
+      <div class="compare">
+        <div class="pane bad">
+          <h5><span class="icon"></span>VAGUE FEEDBACK</h5>
+<pre>"Handle edge cases better"</pre>
+        </div>
+        <div class="pane good">
+          <h5><span class="icon"></span>ACTIONABLE FEEDBACK</h5>
+<pre>For input X, expected key 'service_visits' missing
+because the source uses 'maintenance entries' instead.
+Test 'extract_v2_with_amendments' failed at assertion
+'len(visits) == 3'.</pre>
+        </div>
+      </div>
+
+      <div class="callout warn" style="margin-top:14px;">
+        <strong>Recurring defect = structural change needed.</strong> Same failure repeating across runs means the prompt or schema needs few-shot examples, split tools, or new fields — not more retries.
+      </div>
+
+      <div class="card">
+        <h4>Evaluate by segment, not aggregate</h4>
+        <ul style="color:var(--muted);">
+          <li>Document type · field · prompt version · model · source quality · confidence band · reviewer correction category</li>
+          <li>A pipeline at 97% aggregate can be 80% on a specific high-impact field</li>
+          <li>Sample high-confidence outputs continuously even after automation</li>
+        </ul>
+      </div>
+
+      <div class="callout">
+        <strong>Code review agents</strong> need explicit criteria for what to report AND what to skip. Capture <code class="inline">detected_pattern</code> / <code class="inline">rule_id</code> on findings so dismissals become signal.
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Asking for full rewrite after narrow failure · raw confidence without calibration · treating reviewer dismissals as noise · adding infrastructure before improving examples and criteria.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">Pipeline shows 97% aggregate accuracy. Safe to auto-approve high-confidence items?</div>
+        <div class="opt" data-correct="false" data-ex="Aggregate hides segment failures — a doc type could be at 80%.">Yes — 97% is well above target</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Segment analysis reveals what aggregate hides.">No — break down by doc type, field, source first</div>
+        <div class="opt" data-correct="false" data-ex="Calibration is necessary but not sufficient without segment analysis.">Only if confidence calibration is verified</div>
+        <div class="opt" data-correct="false" data-ex="Premature without segment-level data.">Yes after one more threshold tweak</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== 12. BATCH ============== -->
+    <section id="batch">
+      <h3><span class="num">12</span> Batch Processing, Cost &amp; Latency</h3>
+      <p class="lede">Message Batches API processes many requests asynchronously. <b>~50% discount</b>, up to <b>24h</b> processing window.</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Use batch when</h4>
+          <ul style="color:var(--muted);">
+            <li>High volume</li>
+            <li>Async tolerance (up to 24h)</li>
+            <li>Cost reduction matters</li>
+            <li>Requests are independent</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Avoid batch when</h4>
+          <ul style="color:var(--muted);">
+            <li>User waiting interactively</li>
+            <li>Short SLA deadlines</li>
+            <li>Each step depends on the previous</li>
+            <li>Humans need immediate feedback</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Always join by <code class="inline">custom_id</code>.</strong> Results may not arrive in input order. Reusing or duplicating IDs makes matching ambiguous — use stable record primary keys.
+      </div>
+
+      <div class="card">
+        <h4>SLA cadence arithmetic</h4>
+        <p style="color:var(--muted); margin: 6px 0;">A record submitted just after a batch run waits up to:</p>
+<pre>(interval to next run) + (batch processing, up to 24h) + (post-processing)</pre>
+        <table style="margin-top:10px;">
+          <thead><tr><th>SLA</th><th>Batch ceiling</th><th>Buffer</th><th>Max cadence</th></tr></thead>
+          <tbody>
+            <tr><td>30 hours</td><td>24h</td><td>0h</td><td>6 hours</td></tr>
+            <tr><td>36 hours</td><td>24h</td><td>0h</td><td>~12 hours</td></tr>
+            <tr><td>26 hours</td><td>24h</td><td>0h</td><td>≤ 2 hours</td></tr>
+            <tr><td>≥ 48 hours</td><td>24h</td><td>0h</td><td>Once daily safe</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <strong>Failure handling.</strong> Resubmit only the failures — chunk <code class="inline">context_length_exceeded</code>, refine prompts for validation failures, resubmit incomplete <code class="inline">custom_id</code>s for expired/canceled. Never rerun the whole batch.
+      </div>
+
+      <div class="callout bad">
+        <strong>Pitfalls.</strong> Choosing batch solely for cost (latency dominates) · assuming result order · retrying all records after partial failure · using batch for interactive refinement.
+      </div>
+
+      <div class="quiz" data-quiz>
+        <div class="q">Results must be available within 30h. Batch worst case 24h, 6h post-processing buffer needed. Max submission cadence?</div>
+        <div class="opt" data-correct="false" data-ex="Worst case 24h + 24h = 48h — blows SLA.">Once per 24h</div>
+        <div class="opt" data-correct="true" data-ex="Correct. Worst case: 6h wait + 24h batch = 30h, exactly at the boundary.">Every 6 hours</div>
+        <div class="opt" data-correct="false" data-ex="12h + 24h = 36h, exceeds the 30h SLA.">Every 12 hours</div>
+        <div class="opt" data-correct="false" data-ex="Overly conservative; 6h works within the SLA.">Hourly minimum</div>
+        <div class="explain"></div>
+      </div>
+    </section>
+
+    <!-- ============== CHEAT SHEET ============== -->
+    <section id="cheatsheet">
+      <h3><span class="num">★</span> Exam-Day Cheat Sheet</h3>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>Mental model checklist (per scenario)</h4>
+          <dl class="qref">
+            <dt>Root cause?</dt><dd>Missing context · bad tool design · bad prompt · missing enforcement</dd>
+            <dt>Behavior type?</dt><dd>Probabilistic guidance OR deterministic policy</dd>
+            <dt>Inspect intermediate?</dt><dd>If yes — don't compose tools</dd>
+            <dt>Data state?</dt><dd>Absent · ambiguous · stale · contradictory</dd>
+            <dt>Workload?</dt><dd>Interactive · async · high-volume</dd>
+            <dt>Handoff?</dt><dd>Raw transcript · structured · with citations</dd>
+            <dt>Optimizing for?</dt><dd>Accuracy · cost · latency · safety · dev workflow</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h4>Trade-off comparisons to rehearse</h4>
+          <dl class="qref">
+            <dt>Prompt vs hook</dt><dd>Soft guidance vs hard enforcement</dd>
+            <dt>Enum vs free string</dt><dd>Closed stable vs evolving (add 'other')</dd>
+            <dt>Sliding vs summary</dt><dd>Recent flow vs decisions/narrative</dd>
+            <dt>Tool vs model retry</dt><dd>Transient infra vs input change</dd>
+            <dt>Batch vs realtime</dt><dd>Cost+async vs SLA+interactive</dd>
+            <dt>Resume vs fresh</dt><dd>Continuity vs stale tool results</dd>
+            <dt>Single vs split tool</dt><dd>Mechanical vs different schemas</dd>
+            <dt>Raw vs claim-source map</dt><dd>Volume vs provenance</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="callout good">
+        <strong>The five sentences that win the most points:</strong>
+        <ol style="margin:6px 0 0;">
+          <li>Claude is stateless; system prompt + history must be sent every request.</li>
+          <li>Annotations and prompt rules are NOT security boundaries — enforce in code.</li>
+          <li>Subagents start fresh; the parent must restate everything in the prompt.</li>
+          <li>Write timeouts = uncertain state; never auto-retry without idempotency.</li>
+          <li>Evaluate by segment; aggregate accuracy hides field- and type-specific failures.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============== REFERENCES ============== -->
+    <section id="refs">
+      <h3><span class="num">★</span> References (Official)</h3>
+      <ul style="color: var(--muted); font-size: 13.5px;">
+        <li><b>Messages API</b> — <a href="https://platform.claude.com/docs/en/api/messages-examples" target="_blank" rel="noopener">.../api/messages-examples</a></li>
+        <li><b>Tool use overview</b> — <a href="https://platform.claude.com/docs/en/docs/agents-and-tools/tool-use/overview" target="_blank" rel="noopener">.../agents-and-tools/tool-use/overview</a></li>
+        <li><b>Define tools</b> — <a href="https://platform.claude.com/docs/en/docs/agents-and-tools/tool-use/implement-tool-use" target="_blank" rel="noopener">.../tool-use/implement-tool-use</a></li>
+        <li><b>Structured outputs</b> — <a href="https://platform.claude.com/docs/en/docs/build-with-claude/structured-outputs" target="_blank" rel="noopener">.../build-with-claude/structured-outputs</a></li>
+        <li><b>Batch processing</b> — <a href="https://platform.claude.com/docs/en/docs/build-with-claude/batch-processing" target="_blank" rel="noopener">.../build-with-claude/batch-processing</a></li>
+        <li><b>Claude Code memory</b> — <a href="https://code.claude.com/docs/en/memory" target="_blank" rel="noopener">code.claude.com/docs/en/memory</a></li>
+        <li><b>Claude Code hooks</b> — <a href="https://code.claude.com/docs/en/hooks" target="_blank" rel="noopener">code.claude.com/docs/en/hooks</a></li>
+        <li><b>Claude Code MCP</b> — <a href="https://code.claude.com/docs/en/mcp" target="_blank" rel="noopener">code.claude.com/docs/en/mcp</a></li>
+        <li><b>Agent SDK subagents</b> — <a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener">code.claude.com/docs/en/sub-agents</a></li>
+        <li><b>MCP specification</b> — <a href="https://modelcontextprotocol.io/docs" target="_blank" rel="noopener">modelcontextprotocol.io/docs</a></li>
+        <li><b>Building effective agents</b> — <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">anthropic.com/engineering/building-effective-agents</a></li>
+        <li><b>Source guide</b> — <a href="https://github.com/daronyondem/claude-architect-exam-guide" target="_blank" rel="noopener">github.com/daronyondem/claude-architect-exam-guide</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      Distilled from the Claude Certified Architect — Foundations exam preparation guide.
+      Scope: sections 1–12. Practice questions are original teaching examples, not exam content.
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Tabs
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tabs = btn.parentElement.querySelectorAll('.tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const id = btn.dataset.tab;
+      const container = btn.parentElement.parentElement;
+      container.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      container.querySelector('#' + id).classList.add('active');
+    });
+  });
+
+  // Quizzes
+  document.querySelectorAll('.quiz').forEach(quiz => {
+    const explain = quiz.querySelector('.explain');
+    quiz.querySelectorAll('.opt').forEach(opt => {
+      opt.addEventListener('click', () => {
+        quiz.querySelectorAll('.opt').forEach(o => {
+          o.classList.remove('correct', 'wrong');
+          o.style.pointerEvents = 'none';
+        });
+        const correct = opt.dataset.correct === 'true';
+        opt.classList.add(correct ? 'correct' : 'wrong');
+        quiz.querySelectorAll('.opt').forEach(o => {
+          if (o.dataset.correct === 'true') o.classList.add('correct');
+        });
+        explain.innerHTML = `<b>${correct ? '✓ Correct.' : '✗ Not quite.'}</b> ${opt.dataset.ex}`;
+        explain.classList.add('show');
+      });
+    });
+  });
+
+  // Active nav link on scroll
+  const links = Array.from(document.querySelectorAll('nav a[href^="#"]'));
+  const sections = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function setActive() {
+    const y = window.scrollY + 80;
+    let curr = sections[0];
+    for (const s of sections) { if (s.offsetTop <= y) curr = s; }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + curr.id));
+  }
+  window.addEventListener('scroll', setActive, { passive: true });
+  setActive();
+
+  // Smooth scroll
+  links.forEach(a => a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }));
+</script>
+</body>
+</html>
